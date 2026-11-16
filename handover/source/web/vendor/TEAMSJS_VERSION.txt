@@ -1,0 +1,1 @@
+@microsoft/teams-js 2.47.0 (MIT), from https://res.cdn.office.net/teams-js/2.47.0/js/MicrosoftTeams.min.js. Self-hosted so the page can keep script-src 'self'.

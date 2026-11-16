@@ -1,0 +1,56 @@
+{
+  "_comment": "ERP_MODE=mcp mapping for the local F&O mock MCP server (python -m app.fo_mcp_server). It exercises the live code path end to end on demo data. For Dynamics 365 use erp-mapping.d365.example.json as the starting point.",
+  "find": {
+    "tool": "data_find_entities",
+    "filterStyle": "dict",
+    "args": { "entity": "{entity}", "filters": "{filters}", "top": "{top}" }
+  },
+  "entities": {
+    "vendors": {
+      "entity": "Vendors",
+      "fields": { "VendorAccount": "VendorAccount", "Name": "Name", "Currency": "Currency" }
+    },
+    "purchaseOrders": {
+      "entity": "PurchaseOrders",
+      "fields": {
+        "PurchaseOrderNumber": "PurchaseOrderNumber", "VendorAccount": "VendorAccount", "VendorName": "VendorName",
+        "Currency": "Currency", "MemoId": "MemoId", "Status": "Status", "ApprovedAmount": "ApprovedAmount",
+        "UsedAmount": "UsedAmount", "UnusedAmount": "UnusedAmount", "ProcurementCategory": "ProcurementCategory",
+        "ExpenseType": "ExpenseType", "ServicePeriodFrom": "ServicePeriodFrom", "ServicePeriodTo": "ServicePeriodTo",
+        "PaymentSchedule": "PaymentSchedule"
+      }
+    },
+    "invoices": {
+      "entity": "VendorInvoices",
+      "fields": {
+        "InvoiceId": "InvoiceId", "InvoiceNumber": "InvoiceNumber", "VendorAccount": "VendorAccount", "VendorName": "VendorName",
+        "PurchaseOrder": "PurchaseOrder", "InvoiceDate": "InvoiceDate", "ReceivedDate": "ReceivedDate", "Description": "Description",
+        "NetAmount": "NetAmount", "VAT": "VAT", "InvoiceTotal": "InvoiceTotal", "Currency": "Currency",
+        "ServicePeriodFrom": "ServicePeriodFrom", "ServicePeriodTo": "ServicePeriodTo", "MilestoneRef": "MilestoneRef", "Status": "Status"
+      }
+    },
+    "workItems": {
+      "entity": "WorkflowWorkItems",
+      "fields": {
+        "WorkItemId": "WorkItemId", "InvoiceId": "InvoiceId", "Sequence": "Sequence", "Step": "Step", "AssignedTo": "AssignedTo",
+        "Status": "Status", "AssignedOn": "AssignedOn", "DueOn": "DueOn"
+      }
+    }
+  },
+  "attachments": {
+    "tool": "data_list_attachments",
+    "args": { "invoice_id": "{invoiceId}" },
+    "fields": { "DocRef": "DocRef", "DocType": "DocType", "Title": "Title" },
+    "download": { "tool": "data_get_attachment", "args": { "doc_ref": "{docRef}" } }
+  },
+  "invokeTool": "api_invoke_action",
+  "actions": {
+    "approve": {
+      "args": { "action": "VendorInvoiceWorkflowApprove", "invoiceId": "{invoiceId}", "comment": "{comment}", "confirmationToken": "{confirmationToken}" }
+    },
+    "requestChange": {
+      "args": { "action": "VendorInvoiceWorkflowRequestChange", "invoiceId": "{invoiceId}", "comment": "{comment}", "confirmationToken": "{confirmationToken}" }
+    }
+  },
+  "fx": { "AED": 1.0, "USD": 3.6725, "EUR": 4.02, "GBP": 4.65, "CHF": 4.35 }
+}

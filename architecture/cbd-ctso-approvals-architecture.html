@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTSO Approvals Agent · Architecture and call flows</title>
+<style>
+  :root {
+    --blue: #0078D4;
+    --blue-dark: #005A9E;
+    --blue-light: #DEECF9;
+    --blue-wash: #EFF6FC;
+    --ink: #201F1E;
+    --muted: #605E5C;
+    --line: #E1DFDD;
+    --soft: #F3F2F1;
+    --page: #F5F7FA;
+    --red: #A4262C;
+    --red-bg: #FDE7E9;
+    --amber: #8A5A00;
+    --amber-bg: #FFF4CE;
+    --green: #107C10;
+    --green-bg: #DFF6DD;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Segoe UI Web (West European)", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    background: var(--page);
+    line-height: 1.55;
+    font-size: 15.5px;
+  }
+  .running-head { background: var(--ink); color: #fff; font-size: 13px; padding: 6px 24px; letter-spacing: .2px; }
+  header.hero { background: linear-gradient(120deg, #003E73 0%, var(--blue) 60%, #2B88D8 100%); color: #fff; padding: 44px 24px 36px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .hero h1 { margin: 0 0 6px; font-size: 38px; font-weight: 700; letter-spacing: -.3px; }
+  .hero .subtitle { font-size: 19px; opacity: .92; margin: 0 0 16px; }
+  .hero .meta { font-size: 14px; opacity: .9; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); }
+  nav.toc { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  nav.toc ul { list-style: none; margin: 0 auto; padding: 0 24px; max-width: 1180px; display: flex; gap: 2px; overflow-x: auto; }
+  nav.toc a { display: block; padding: 14px 12px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+  nav.toc a:hover, nav.toc a:focus-visible { color: var(--blue); border-bottom-color: var(--blue); outline: none; }
+  main { padding: 28px 24px 48px; }
+  section.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  h2 { color: var(--blue); font-size: 25px; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--blue-light); }
+  h3 { color: var(--blue-dark); font-size: 19px; margin: 26px 0 10px; }
+  p { margin: 0 0 12px; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+
+  /* At a glance */
+  .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+  .glance div { background: var(--blue-wash); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; }
+  .glance .k { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; }
+  .glance .v { font-size: 16px; font-weight: 600; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  thead th { text-align: left; color: var(--blue); font-weight: 700; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 9px 10px; background: #fff; }
+  tbody td { padding: 9px 10px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  tbody tr:nth-child(odd) td { background: #F8F8F8; }
+  tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+  td.id { font-weight: 700; white-space: nowrap; }
+
+  /* Figures */
+  figure { margin: 18px 0 8px; }
+  figure .canvas { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 12px; overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; min-width: 760px; font-family: inherit; }
+  figcaption { text-align: center; font-style: italic; color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .legend-note { font-size: 13px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .badge-neutral { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid #8A8886; background: var(--soft); vertical-align: -2px; }
+  .swatch { display: inline-block; width: 28px; height: 0; vertical-align: middle; margin: 0 4px; border-top: 2.5px solid var(--blue); }
+  .swatch.text { border-top: 2.5px dashed #8764B8; }
+  .swatch.int { border-top: 2px solid #605E5C; }
+  .pill-type { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .pill-type.audio { background: var(--blue-light); color: var(--blue-dark); }
+  .pill-type.text { background: #EFE6F7; color: #5C2E91; }
+  .owner { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--blue-light); color: var(--blue-dark); white-space: nowrap; }
+  .owner.tbd { background: var(--soft); color: var(--muted); }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .status.open { background: var(--amber-bg); color: var(--amber); }
+  .status.done { background: var(--green-bg); color: var(--green); }
+  .status.live { background: var(--green-bg); color: var(--green); }
+  .status.stand { background: var(--blue-light); color: var(--blue-dark); }
+  .status.sim { background: #EFE6F7; color: #5C2E91; }
+  .status.none { background: var(--soft); color: var(--muted); }
+
+  /* SVG: architecture diagram */
+  .lane rect { fill: var(--soft); }
+  .lane text { fill: var(--muted); font-weight: 700; font-size: 13.5px; text-anchor: middle; }
+  .azure-boundary { fill: #FBFDFF; stroke: var(--blue); stroke-width: 2; }
+  .azure-boundary-title { fill: var(--blue); font-weight: 700; font-size: 14px; }
+  .device-tag { fill: var(--muted); font-size: 12px; font-style: italic; }
+  .bx { fill: #fff; stroke: var(--blue); stroke-width: 1.5; }
+  .bx-new { fill: #fff; stroke: var(--blue); stroke-width: 2.5; }
+  .bx-existing { fill: #fff; stroke: #8A8886; stroke-width: 1.5; }
+  .bx-tbd { fill: #fff; stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .bx-grey { fill: var(--soft); stroke: #C8C6C4; stroke-width: 1.2; }
+  .tag-new { fill: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .tag-existing { fill: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .t-title { font-weight: 700; font-size: 15px; fill: var(--ink); }
+  .t-title-sm { font-weight: 700; font-size: 13.5px; fill: var(--ink); }
+  .t-sub { font-size: 12.5px; fill: var(--muted); }
+  .t-tbd { font-size: 12px; font-style: italic; fill: var(--amber); }
+  .t-cc { font-size: 13px; fill: var(--ink); }
+  .zone { fill: var(--blue-wash); stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 7 5; }
+  .zone-title { font-weight: 700; font-size: 15px; fill: var(--blue-dark); }
+  .chip { fill: var(--blue); }
+  .chip-2 { fill: var(--blue-dark); }
+  .chip-text { fill: #fff; font-weight: 600; font-size: 13.5px; text-anchor: middle; }
+  .chip-text-sm { fill: #fff; font-weight: 600; font-size: 12.5px; text-anchor: middle; }
+  .gw-bar { fill: var(--blue); }
+  .gw-bar-2 { fill: var(--blue-dark); }
+  .gw-title { fill: #fff; font-weight: 700; font-size: 16px; }
+  .gw-sub { fill: #fff; font-size: 12.5px; opacity: .95; }
+  .icon-plate { fill: #fff; }
+  .flow { stroke: var(--blue); stroke-width: 2; fill: none; }
+  .flow-text { stroke: #8764B8; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+  .flow-int { stroke: #605E5C; stroke-width: 1.8; fill: none; }
+  .flow-label { font-size: 12.5px; fill: var(--muted); }
+  .flow-label-voice { font-size: 12.5px; fill: var(--blue); font-weight: 600; }
+  .flow-label-text { font-size: 12.5px; fill: #8764B8; font-weight: 600; }
+  .nbadge rect { fill: var(--soft); stroke: #8A8886; stroke-width: 1.5; }
+  .nbadge text { fill: var(--muted); font-weight: 700; font-size: 11px; text-anchor: middle; }
+  .nbadge .glyph { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .nbadge .glyph-dot { fill: var(--muted); }
+
+  /* SVG: sequence diagram */
+  .seq-head { fill: #fff; stroke: var(--blue); stroke-width: 1.5; }
+  .seq-head-vg { fill: var(--blue); }
+  .seq-head-ext { fill: var(--soft); stroke: #8A8886; stroke-width: 1.5; }
+  .seq-head-text { font-weight: 700; font-size: 13.5px; fill: var(--ink); text-anchor: middle; }
+  .seq-head-text-w { font-weight: 700; font-size: 14px; fill: #fff; text-anchor: middle; }
+  .stripe { fill: #FAF9F8; }
+  .lifeline { stroke: #A19F9D; stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .msg { stroke: var(--blue); stroke-width: 1.8; fill: none; }
+  .msg-ret { stroke: #505050; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; }
+  .msg-block { stroke: #D13438; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; }
+  .msg-label { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+  .msg-label-mid { text-anchor: middle; }
+  .type-audio { fill: var(--blue); font-weight: 700; font-size: 11px; letter-spacing: .4px; }
+  .type-text { fill: #8764B8; font-weight: 700; font-size: 11px; letter-spacing: .4px; }
+  .pass { fill: #fff; stroke: #605E5C; stroke-width: 1.5; }
+  .step circle { fill: var(--blue); }
+  .step text { fill: #fff; font-size: 11.5px; font-weight: 700; text-anchor: middle; }
+  .note { fill: var(--blue-light); stroke: var(--blue); stroke-width: 1.3; }
+  .note-text { font-weight: 700; font-size: 13px; fill: var(--ink); text-anchor: middle; }
+  .note-sm { font-size: 12.5px; }
+  .note-aside { font-size: 12.5px; fill: var(--muted); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  .alt-frame { fill: none; stroke: #D13438; stroke-width: 1.4; stroke-dasharray: 6 4; }
+  .alt-tab { fill: var(--red-bg); stroke: #D13438; stroke-width: 1.2; }
+  .alt-tab-text { fill: var(--red); font-weight: 700; font-size: 12.5px; }
+  .quote-box { fill: #fff; stroke: #D13438; stroke-width: 1.2; }
+  .quote-text { font-size: 12.5px; font-style: italic; fill: var(--ink); text-anchor: middle; }
+  .quote-aside { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+
+  /* Cards and lists */
+  .decisions { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+  .decisions li { border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; background: #fff; }
+  .decisions li strong { display: block; margin-bottom: 4px; color: var(--ink); }
+  .svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+  .svc { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .svc img { width: 36px; height: 36px; flex: 0 0 36px; }
+  .svc .n { font-weight: 700; font-size: 14px; }
+  .svc .r { font-size: 13px; color: var(--muted); }
+  .guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 8px; }
+  .guard { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .guard .gh { background: var(--blue); color: #fff; font-weight: 700; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .guard .gh .where { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .guard .gb { padding: 10px 14px; font-size: 14.5px; }
+  .callout { border-radius: 8px; padding: 12px 16px; margin: 14px 0; font-size: 14.5px; }
+  .callout.info { background: var(--blue-wash); border-left: 4px solid var(--blue); }
+  .callout.warn { background: var(--amber-bg); border-left: 4px solid #C19C00; }
+  .callout.principle { background: var(--green-bg); border-left: 4px solid var(--green); font-weight: 600; }
+  .callout em { color: var(--muted); }
+  .residency { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .res { border-radius: 8px; padding: 14px 16px; border: 1px solid var(--line); }
+  .res h4 { margin: 0 0 8px; font-size: 15px; }
+  .res.global { background: var(--amber-bg); border-color: #E6D28A; }
+  .res.uae { background: var(--green-bg); border-color: #A9D8A6; }
+  .res ul { margin: 0; padding-left: 0; list-style: none; }
+  .res li { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14.5px; }
+  .res li img { width: 26px; height: 26px; }
+  .res li .badge-neutral { width: 26px; height: 26px; border-radius: 6px; flex: 0 0 26px; }
+  footer { text-align: center; font-size: 12.5px; color: var(--muted); padding: 0 24px 32px; }
+
+  @media (max-width: 760px) {
+    .hero h1 { font-size: 28px; }
+    section.card { padding: 20px 18px; }
+    .residency { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; font-size: 12.5px; }
+    nav.toc { display: none; }
+    section.card { box-shadow: none; }
+    figure, .guard, .decisions li, tr { page-break-inside: avoid; }
+    figure svg { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="running-head">CBD · CTSO Approvals Agent · Architecture and call flows · Internal working draft · synthetic data only</div>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>CTSO Approvals Agent</h1>
+    <p class="subtitle">Target architecture and call flows on Microsoft Foundry for memo / LPO and D365 F&amp;O invoice approvals at the CTSO gate, with the demo build mapped onto it</p>
+    <div class="meta"><span>Prepared by Utku Gulen, Microsoft</span><span>24 Oct 2026</span><span class="pill">Status: Draft</span><span class="pill">Synthetic data</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <ul>
+    <li><a href="#architecture">1. Architecture</a></li>
+    <li><a href="#call-flows">2. Call flows</a></li>
+    <li><a href="#demo-build">3. Demo build</a></li>
+    <li><a href="#guardrails">4. Guardrails</a></li>
+    <li><a href="#residency">5. Residency</a></li>
+    <li><a href="#open-items">6. Follow-ups</a></li>
+  </ul>
+</nav>
+
+<main class="wrap">
+
+  <!-- 1. Target architecture -->
+  <section class="card" id="architecture">
+    <h2>1. Target architecture</h2>
+    <p>The CTSO works in Microsoft Teams: chat and Adaptive Cards go through Azure Bot Service, and push-to-talk voice uses a WebRTC session that goes straight to <code>gpt-realtime-1.5</code>. A web cockpit gives a desktop view of the same queue. One new component, the <strong>CTSO Approvals Agent</strong>, runs the orchestrator and the memo and invoice reviewer agents in Foundry Agent Service. Its Agent API on Azure Container Apps hosts the bot and cockpit endpoints, sets up voice sessions and holds the human sign-off gate. Model calls go through the API Management AI gateway, and tool calls go through the same APIM instance as an MCP gateway. Tools reach Dynamics 365 F&amp;O through the ERP MCP server and the SharePoint memo portal through a new memo portal MCP server. Foundry IQ, Document Intelligence and Work IQ provide grounding and context. Every workload resource is in UAE North.</p>
+
+    <div class="glance">
+      <div><div class="k">Persona</div><div class="v">CTSO, Technology department</div></div>
+      <div><div class="k">Systems</div><div class="v">Memo portal (SharePoint) + D365 F&amp;O</div></div>
+      <div><div class="k">SLA at the CTSO gate</div><div class="v">2 working days per item</div></div>
+      <div><div class="k">Rules</div><div class="v">29 deterministic checks (M01–M18, I01–I11)</div></div>
+      <div><div class="k">Region</div><div class="v">UAE North (target)</div></div>
+      <div><div class="k">Decisions</div><div class="v">Human sign-off, always</div></div>
+    </div>
+
+    <figure>
+      <div class="canvas">
+        <svg viewBox="0 0 1110 1015" role="img" aria-labelledby="fig1-title fig1-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="fig1-title">Figure 1. Target architecture (UAE North)</title>
+          <desc id="fig1-desc">Channel row, outside Azure: the CTSO in Microsoft Teams (existing) and the new Approvals Cockpit web page. A solid blue voice line runs from Teams straight down to Foundry Models: WebRTC audio, request audio, response audio plus text, bypassing the gateways. A dashed purple text line runs from Teams to Azure Bot Service (Teams channel, SSO, proactive cards) and on to the agent. A second dashed purple line runs from the cockpit to the agent over HTTPS with Entra sign-in. Inside the Microsoft Azure UAE North boundary: Logic Apps sends a daily 08:00 trigger to the agent. The compute zone, Agent runtime, holds the new CTSO Approvals Agent: orchestrator, memo reviewer and invoice reviewer in Foundry Agent Service, plus the Agent API on Container Apps with the bot and cockpit API, voice setup (SDP) and the sign-off gate (6). The model gets read tools only. From the agent, grey service arrows go down to the AI Gateway (API Management, Entra auth, token quotas, logs, guard 2, and screening, guard 3), to the MCP tool gateway (same APIM, write-tool limits), and directly to knowledge and context tools. The AI gateway connects to Foundry Models (gpt-5-mini, gpt-realtime-1.5, whisper-1, Global Standard) and to Content Safety Prompt Shields (guard 3). The MCP tool gateway connects to the new MCP servers on Container Apps (memo portal MCP over Graph, check engine with 29 rules, guard 5) and to Dynamics 365 Finance and Operations through the ERP MCP server, as the user. The knowledge box holds Foundry IQ on AI Search with guides D1 to D3, Document Intelligence for SOW and invoice PDFs, and Work IQ for Microsoft 365 context. Below the Azure boundary, the existing systems of record in the customer tenant: Dynamics 365 Finance and Operations, the SharePoint memo portal (reached from the memo portal MCP server) and Microsoft 365 (reached through Work IQ). Bottom row, shared Azure controls in UAE North: Entra ID with on-behalf-of (guard 1), Key Vault, Cosmos DB audit (guard 7), Application Insights (guard 7) and private endpoints.</desc>
+          <defs>
+            <marker id="f1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0078D4"/>
+            </marker>
+            <marker id="f1-arrow-text" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#8764B8"/>
+            </marker>
+            <marker id="f1-arrow-int" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#605E5C"/>
+            </marker>
+          </defs>
+
+          <!-- Lane labels -->
+          <g class="lane">
+            <rect x="0" y="10" width="108" height="70" rx="6"/><text x="54" y="50">Channel</text>
+            <rect x="0" y="205" width="108" height="70" rx="6"/><text x="54" y="245">Entry</text>
+            <rect x="0" y="300" width="108" height="190" rx="6"/><text x="54" y="400">Compute</text>
+            <rect x="0" y="530" width="108" height="70" rx="6"/><text x="54" y="570">Gateways</text>
+            <rect x="0" y="640" width="108" height="130" rx="6"/><text x="54" y="710">AI &amp; tools</text>
+            <rect x="0" y="810" width="108" height="85" rx="6"/><text x="54" y="841">Systems</text><text x="54" y="858">of record</text><text x="54" y="875">(existing)</text>
+            <rect x="0" y="945" width="108" height="52" rx="6"/><text x="54" y="976">Cross-cutting</text>
+          </g>
+
+          <!-- Channel -->
+          <rect class="bx-existing" x="125" y="10" width="475" height="70" rx="8"/>
+          <g class="nbadge" transform="translate(140,27)"><rect width="36" height="36" rx="8"/><text x="18" y="21.5" style="font-size:8.5px">TEAMS</text></g>
+          <text class="t-title" x="188" y="41">CTSO · Microsoft Teams</text>
+          <text class="t-sub" x="188" y="63">Push-to-talk voice · chat · Adaptive Cards</text>
+          <text class="tag-existing" x="588" y="27" text-anchor="end">EXISTING</text>
+
+          <rect class="bx-new" x="615" y="10" width="475" height="70" rx="8"/>
+          <g class="nbadge" transform="translate(630,27)"><rect width="36" height="36" rx="8"/><text x="18" y="22" style="font-size:10px">WEB</text></g>
+          <text class="t-title" x="678" y="41">Approvals Cockpit (web)</text>
+          <text class="t-sub" x="678" y="63">Queue · decision briefs · batch sign-off · audit view</text>
+          <text class="tag-new" x="1078" y="27" text-anchor="end">NEW</text>
+
+          <!-- Voice: direct WebRTC media to the realtime model -->
+          <line class="flow" x1="150" y1="82" x2="150" y2="637" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label-voice" x="162" y="100">④ WebRTC voice (direct)</text>
+          <text class="flow-label" x="162" y="116">request: audio</text>
+          <text class="flow-label" x="162" y="132">response: audio + text</text>
+
+          <!-- Teams text via Bot Service -->
+          <line class="flow-text" x1="345" y1="82" x2="345" y2="203" marker-start="url(#f1-arrow-text)" marker-end="url(#f1-arrow-text)"/>
+          <text class="flow-label-text" x="357" y="100">chat · cards · HTTPS</text>
+          <text class="flow-label" x="357" y="116">request: text</text>
+          <text class="flow-label" x="357" y="132">response: text + cards</text>
+
+          <!-- Cockpit text -->
+          <line class="flow-text" x1="640" y1="82" x2="640" y2="338" marker-start="url(#f1-arrow-text)" marker-end="url(#f1-arrow-text)"/>
+          <text class="flow-label-text" x="652" y="100">HTTPS · Entra sign-in</text>
+          <text class="flow-label" x="652" y="116">request: text</text>
+          <text class="flow-label" x="652" y="132">response: text + cards</text>
+
+          <!-- Azure boundary -->
+          <rect class="azure-boundary" x="115" y="170" width="985" height="620" rx="12"/>
+          <text class="azure-boundary-title" x="660" y="192">Microsoft Azure · UAE North (target)</text>
+
+          <!-- Entry -->
+          <rect class="bx" x="185" y="205" width="375" height="70" rx="8"/>
+          <image href="azure-icons/bot-service.svg" x="200" y="222" width="36" height="36"><title>Bot Services</title></image>
+          <text class="t-title" x="248" y="236">Azure Bot Service</text>
+          <text class="t-sub" x="248" y="258">① Teams channel · SSO · proactive cards</text>
+
+          <rect class="bx" x="720" y="205" width="370" height="70" rx="8"/>
+          <image href="azure-icons/logic-apps.svg" x="735" y="222" width="36" height="36"><title>Logic Apps</title></image>
+          <text class="t-title" x="783" y="236">Logic Apps (Consumption)</text>
+          <text class="t-sub" x="783" y="258">08:00 digest schedule</text>
+
+          <line class="flow-text" x1="345" y1="277" x2="345" y2="338" marker-start="url(#f1-arrow-text)" marker-end="url(#f1-arrow-text)"/>
+          <line class="flow-int" x1="905" y1="277" x2="905" y2="338" marker-end="url(#f1-arrow-int)"/>
+          <text class="flow-label" x="917" y="293">daily trigger</text>
+
+          <!-- Compute zone -->
+          <rect class="zone" x="185" y="300" width="905" height="190" rx="10"/>
+          <image href="azure-icons/container-apps.svg" x="365" y="306" width="28" height="28"><title>Container Apps</title></image>
+          <image href="azure-icons/foundry-agent-service.svg" x="399" y="306" width="28" height="28"><title>Foundry Agent Service</title></image>
+          <text class="zone-title" x="435" y="326">Agent runtime</text>
+
+          <rect class="bx-new" x="200" y="340" width="875" height="132" rx="8"/>
+          <text class="tag-new" x="1063" y="356" text-anchor="end">NEW</text>
+          <text class="t-title" x="637.5" y="364" text-anchor="middle">CTSO Approvals Agent</text>
+          <text class="t-sub" x="637.5" y="384" text-anchor="middle">Foundry Agent Service runs the agents · the Agent API on Container Apps hosts the endpoints and the sign-off gate</text>
+          <rect class="chip" x="218" y="396" width="133" height="34" rx="5"/><text class="chip-text-sm" x="284.5" y="418">Orchestrator</text>
+          <rect class="chip" x="359" y="396" width="133" height="34" rx="5"/><text class="chip-text-sm" x="425.5" y="418">Memo reviewer</text>
+          <rect class="chip" x="500" y="396" width="133" height="34" rx="5"/><text class="chip-text-sm" x="566.5" y="418">Invoice reviewer</text>
+          <rect class="chip chip-2" x="641" y="396" width="133" height="34" rx="5"/><text class="chip-text-sm" x="707.5" y="418">Bot + cockpit API</text>
+          <rect class="chip chip-2" x="782" y="396" width="133" height="34" rx="5"/><text class="chip-text-sm" x="848.5" y="418">Voice setup (SDP)</text>
+          <rect class="chip chip-2" x="923" y="396" width="133" height="34" rx="5"/><text class="chip-text-sm" x="989.5" y="418">⑥ Sign-off gate</text>
+          <text class="t-sub" x="637.5" y="456" text-anchor="middle">The model gets read tools only. Approve, return and request change run only after the approver signs.</text>
+
+          <!-- Agent → gateways / direct tools -->
+          <line class="flow-int" x1="392" y1="474" x2="392" y2="528" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <text class="flow-label" x="404" y="505">text · tool calling · voice setup</text>
+          <text class="flow-label" x="404" y="521">request: text · response: text</text>
+          <line class="flow-int" x1="747" y1="474" x2="747" y2="528" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <text class="flow-label" x="759" y="505">MCP over HTTPS</text>
+          <text class="flow-label" x="759" y="521">request: JSON · response: JSON</text>
+          <line class="flow-int" x1="992" y1="474" x2="992" y2="637" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <text class="flow-label" x="980" y="560" text-anchor="end">knowledge</text>
+          <text class="flow-label" x="980" y="577" text-anchor="end">direct call</text>
+
+          <!-- Gateways (one APIM instance) -->
+          <rect class="gw-bar" x="185" y="530" width="415" height="70" rx="8"/>
+          <rect class="icon-plate" x="197" y="542" width="46" height="46" rx="8"/>
+          <image href="azure-icons/api-management.svg" x="204" y="549" width="32" height="32"><title>API Management Services</title></image>
+          <rect class="icon-plate" x="249" y="542" width="46" height="46" rx="8"/>
+          <image href="azure-icons/ai-gateway.svg" x="256" y="549" width="32" height="32"><title>AI Gateway</title></image>
+          <text class="gw-title" x="307" y="560">AI Gateway · API Management</text>
+          <text class="gw-sub" x="307" y="582">② Entra auth · quotas · logs · ③ screening</text>
+
+          <rect class="gw-bar-2" x="615" y="530" width="265" height="70" rx="8"/>
+          <rect class="icon-plate" x="627" y="542" width="46" height="46" rx="8"/>
+          <image href="azure-icons/api-management.svg" x="634" y="549" width="32" height="32"><title>API Management Services</title></image>
+          <text class="gw-title" x="685" y="560">MCP tool gateway</text>
+          <text class="gw-sub" x="685" y="582">same APIM · write-tool limits</text>
+
+          <line class="flow-int" x1="300" y1="602" x2="300" y2="638" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <line class="flow-int" x1="502" y1="602" x2="502" y2="638" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <line class="flow-int" x1="630" y1="602" x2="630" y2="808" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <text class="flow-label" x="622" y="690" text-anchor="end">ERP MCP</text>
+          <text class="flow-label" x="622" y="706" text-anchor="end">OBO</text>
+          <line class="flow-int" x1="785" y1="602" x2="785" y2="638" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+
+          <!-- AI & tools -->
+          <rect class="bx" x="125" y="640" width="295" height="130" rx="8"/>
+          <image href="azure-icons/foundry-models.svg" x="172" y="652" width="36" height="36"><title>Foundry Models</title></image>
+          <text class="t-title-sm" x="218" y="667">Foundry Models</text>
+          <text class="t-sub" x="218" y="685">Global Standard deployments</text>
+          <text class="t-sub" x="140" y="716">gpt-5-mini · text agent, tool calling</text>
+          <text class="t-sub" x="140" y="736">gpt-realtime-1.5 · speech to speech</text>
+          <text class="t-sub" x="140" y="756">whisper-1 · transcript of the user</text>
+
+          <rect class="bx" x="435" y="640" width="135" height="130" rx="8"/>
+          <image href="azure-icons/content-safety.svg" x="484.5" y="652" width="36" height="36"><title>Content Safety</title></image>
+          <text class="t-title-sm" x="502.5" y="710" text-anchor="middle">Content Safety</text>
+          <text class="t-sub" x="502.5" y="730" text-anchor="middle">③ Prompt Shields</text>
+          <text class="t-sub" x="502.5" y="748" text-anchor="middle">inputs, attachments</text>
+
+          <rect class="bx-new" x="690" y="640" width="190" height="130" rx="8"/>
+          <text class="tag-new" x="868" y="656" text-anchor="end">NEW</text>
+          <g class="nbadge" transform="translate(702,650)"><rect width="36" height="36" rx="8"/><text x="18" y="22">MCP</text></g>
+          <text class="t-title-sm" x="746" y="672">MCP servers</text>
+          <text class="t-sub" x="746" y="689">Container Apps</text>
+          <text class="t-sub" x="702" y="718">Memo portal MCP (Graph)</text>
+          <text class="t-sub" x="702" y="738">⑤ Check engine · 29 rules</text>
+          <text class="t-sub" x="702" y="758">read tools + gated writes</text>
+
+          <rect class="bx" x="895" y="640" width="195" height="130" rx="8"/>
+          <image href="azure-icons/foundry-iq.svg" x="907" y="650" width="28" height="28"><title>Azure AI Foundry IQ</title></image>
+          <text class="t-title-sm" x="943" y="662">Foundry IQ</text>
+          <text class="t-sub" x="943" y="678">AI Search · D1–D3</text>
+          <image href="azure-icons/document-intelligence.svg" x="907" y="692" width="28" height="28"><title>Document Intelligence</title></image>
+          <text class="t-title-sm" x="943" y="704">Doc Intelligence</text>
+          <text class="t-sub" x="943" y="720">SOW, invoice PDFs</text>
+          <g class="nbadge" transform="translate(907,734)"><rect width="28" height="28" rx="6"/><text x="14" y="17.5" style="font-size:8.5px">WIQ</text></g>
+          <text class="t-title-sm" x="943" y="746">Work IQ</text>
+          <text class="t-sub" x="943" y="762">Microsoft 365 context</text>
+
+          <line class="flow-int" x1="785" y1="772" x2="785" y2="808" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+          <line class="flow-int" x1="992" y1="772" x2="992" y2="808" marker-start="url(#f1-arrow-int)" marker-end="url(#f1-arrow-int)"/>
+
+          <!-- Systems of record (existing, customer tenant) -->
+          <rect class="bx-existing" x="125" y="810" width="550" height="85" rx="8"/>
+          <g class="nbadge" transform="translate(140,834)"><rect width="36" height="36" rx="8"/><text x="18" y="22" style="font-size:10px">D365</text></g>
+          <text class="t-title" x="188" y="846">Dynamics 365 Finance &amp; Operations</text>
+          <text class="t-sub" x="188" y="868">ERP MCP server: data, form and action tools · invoices, POs, DoA workflow</text>
+
+          <rect class="bx-existing" x="690" y="810" width="190" height="85" rx="8"/>
+          <g class="nbadge" transform="translate(700,834)"><rect width="36" height="36" rx="8"/><text x="18" y="22" style="font-size:10px">SP</text></g>
+          <text class="t-title-sm" x="744" y="848">Memo portal</text>
+          <text class="t-sub" x="744" y="868">SharePoint · memos</text>
+
+          <rect class="bx-existing" x="895" y="810" width="195" height="85" rx="8"/>
+          <g class="nbadge" transform="translate(905,834)"><rect width="36" height="36" rx="8"/><text x="18" y="22" style="font-size:9px">M365</text></g>
+          <text class="t-title-sm" x="949" y="848">Microsoft 365</text>
+          <text class="t-sub" x="949" y="868">mail, chats, files</text>
+          <text class="device-tag" x="1088" y="908" text-anchor="end">customer tenant · Microsoft cloud SaaS</text>
+
+          <!-- Cross-cutting (Azure, UAE North) -->
+          <rect class="azure-boundary" x="115" y="915" width="985" height="92" rx="12"/>
+          <text class="azure-boundary-title" x="128" y="936">Microsoft Azure · UAE North · shared controls</text>
+          <rect class="bx-grey" x="125" y="945" width="183" height="52" rx="8"/>
+          <image href="azure-icons/managed-identities.svg" x="135" y="955" width="32" height="32"><title>Entra Managed Identities</title></image>
+          <text class="t-cc" x="177" y="976">① Entra ID · OBO</text>
+          <rect class="bx-grey" x="321" y="945" width="183" height="52" rx="8"/>
+          <image href="azure-icons/key-vault.svg" x="331" y="955" width="32" height="32"><title>Key Vaults</title></image>
+          <text class="t-cc" x="373" y="976">Key Vault</text>
+          <rect class="bx-grey" x="516" y="945" width="183" height="52" rx="8"/>
+          <image href="azure-icons/cosmos-db.svg" x="526" y="955" width="32" height="32"><title>Azure Cosmos DB</title></image>
+          <text class="t-cc" x="568" y="976">⑦ Cosmos DB audit</text>
+          <rect class="bx-grey" x="712" y="945" width="183" height="52" rx="8"/>
+          <image href="azure-icons/application-insights.svg" x="722" y="955" width="32" height="32"><title>Application Insights</title></image>
+          <text class="t-cc" x="764" y="976">⑦ App Insights</text>
+          <rect class="bx-grey" x="907" y="945" width="183" height="52" rx="8"/>
+          <image href="azure-icons/private-endpoint.svg" x="917" y="955" width="32" height="32"><title>Private Endpoints</title></image>
+          <text class="t-cc" x="959" y="976">Private endpoints</text>
+        </svg>
+      </div>
+      <figcaption>Figure 1. Target architecture (UAE North)</figcaption>
+      <p class="legend-note"><span class="swatch"></span> voice audio (WebRTC, direct to the model) <span class="swatch text"></span> user text and cards (HTTPS) <span class="swatch int"></span> service-to-service calls (text / JSON). Bold blue boxes = new components; in the agent, light chips run in Foundry Agent Service and dark chips in the Agent API on Container Apps. Grey boxes = existing systems. Azure services use official Azure icons; <span class="badge-neutral"></span> neutral badges mark non-Azure components. Circled numbers ①–⑦ refer to the guard model in section 4.3.</p>
+    </figure>
+
+    <h3>Request and response types</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:240px">Hop</th><th style="width:170px">Transport</th><th>Request</th><th>Response</th></tr></thead>
+        <tbody>
+          <tr><td class="id">Teams ↔ gpt-realtime-1.5</td><td>WebRTC audio + data channel</td><td><span class="pill-type audio">Audio</span> push-to-talk speech · <span class="pill-type text">Text</span> tool outputs and system notes</td><td><span class="pill-type audio">Audio</span> spoken reply + <span class="pill-type text">Text</span> transcript and tool calls</td></tr>
+          <tr><td class="id">Teams ↔ Bot Service ↔ agent</td><td>HTTPS (Teams channel)</td><td><span class="pill-type text">Text</span> chat message or Adaptive Card action</td><td><span class="pill-type text">Text</span> short answer + queue, brief and sign-off cards</td></tr>
+          <tr><td class="id">Teams / cockpit ↔ Agent API</td><td>HTTPS · JSON</td><td><span class="pill-type text">Text</span> SDP offer, display-tool call, chat message, confirm or cancel</td><td><span class="pill-type text">Text</span> SDP answer, cards, decision results</td></tr>
+          <tr><td class="id">Agent ↔ AI gateway ↔ Foundry Models</td><td>HTTPS</td><td><span class="pill-type text">Text</span> chat with tool schemas · realtime session config + SDP</td><td><span class="pill-type text">Text</span> tool calls and reply · ephemeral secret, SDP answer</td></tr>
+          <tr><td class="id">Agent ↔ MCP tool gateway ↔ MCP servers</td><td>MCP (streamable HTTP)</td><td><span class="pill-type text">Text</span> JSON tool call (reads; writes only after sign-off)</td><td><span class="pill-type text">Text</span> JSON result (records, checks, new workflow state)</td></tr>
+          <tr><td class="id">Agent ↔ Foundry IQ / Document Intelligence</td><td>HTTPS · private endpoint</td><td><span class="pill-type text">Text</span> policy query or attachment reference</td><td><span class="pill-type text">Text</span> passages with guide + page, extracted fields</td></tr>
+          <tr><td class="id">Logic Apps → agent</td><td>HTTPS</td><td><span class="pill-type text">Text</span> 08:00 digest trigger</td><td><span class="pill-type text">Text</span> digest posted as a proactive Teams card</td></tr>
+          <tr><td class="id">Agent → Cosmos DB / App Insights</td><td>HTTPS · private endpoint</td><td><span class="pill-type text">Text</span> decision record, tool calls, trace</td><td><span class="pill-type text">Text</span> acknowledgement</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Azure services in this design</h3>
+    <div class="svc-grid">
+      <div class="svc"><img src="azure-icons/foundry-agent-service.svg" alt=""><div><div class="n">Foundry Agent Service</div><div class="r">Orchestrator plus memo and invoice reviewer agents, threads, tracing and evaluations.</div></div></div>
+      <div class="svc"><img src="azure-icons/foundry-models.svg" alt=""><div><div class="n">Foundry Models</div><div class="r">gpt-5-mini (text agent), gpt-realtime-1.5 (voice), whisper-1 (transcripts); Global Standard in the UAE North resource.</div></div></div>
+      <div class="svc"><img src="azure-icons/foundry-iq.svg" alt=""><div><div class="n">Foundry IQ</div><div class="r">Knowledge base over guides D1–D3 with page citations.</div></div></div>
+      <div class="svc"><img src="azure-icons/ai-search.svg" alt=""><div><div class="n">Azure AI Search (Basic)</div><div class="r">Index behind Foundry IQ; one replica and one partition.</div></div></div>
+      <div class="svc"><img src="azure-icons/document-intelligence.svg" alt=""><div><div class="n">Azure Document Intelligence (S0)</div><div class="r">Amounts, periods, signatures and clauses from SOW, quotation and invoice PDFs.</div></div></div>
+      <div class="svc"><img src="azure-icons/content-safety.svg" alt=""><div><div class="n">Azure AI Content Safety</div><div class="r">Prompt Shields on prompts and attachment text.</div></div></div>
+      <div class="svc"><img src="azure-icons/ai-gateway.svg" alt=""><div><div class="n">API Management (AI gateway)</div><div class="r">Standard v2, Citadel pattern: Entra auth, token quotas, write-tool rate limits, request logging. CBD's existing gateway can be reused.</div></div></div>
+      <div class="svc"><img src="azure-icons/bot-service.svg" alt=""><div><div class="n">Azure Bot Service</div><div class="r">Teams channel, SSO, proactive digest and Adaptive Cards.</div></div></div>
+      <div class="svc"><img src="azure-icons/logic-apps.svg" alt=""><div><div class="n">Logic Apps (Consumption)</div><div class="r">08:00 digest schedule.</div></div></div>
+      <div class="svc"><img src="azure-icons/container-apps.svg" alt=""><div><div class="n">Azure Container Apps</div><div class="r">Agent API on one always-on replica; memo portal MCP and check engine scale to zero.</div></div></div>
+      <div class="svc"><img src="azure-icons/container-registry.svg" alt=""><div><div class="n">Azure Container Registry (Premium)</div><div class="r">Images for the agent and MCP services, behind a private endpoint.</div></div></div>
+      <div class="svc"><img src="azure-icons/cosmos-db.svg" alt=""><div><div class="n">Azure Cosmos DB (serverless)</div><div class="r">Decision audit trail and session state.</div></div></div>
+      <div class="svc"><img src="azure-icons/storage-account.svg" alt=""><div><div class="n">Azure Storage (Blob)</div><div class="r">Foundry agent files.</div></div></div>
+      <div class="svc"><img src="azure-icons/key-vault.svg" alt=""><div><div class="n">Azure Key Vault</div><div class="r">Sign-off token signing key and configuration.</div></div></div>
+      <div class="svc"><img src="azure-icons/application-insights.svg" alt=""><div><div class="n">Application Insights</div><div class="r">Foundry tracing: agent turns, tool calls and latency.</div></div></div>
+      <div class="svc"><img src="azure-icons/log-analytics.svg" alt=""><div><div class="n">Log Analytics</div><div class="r">Gateway and container logs.</div></div></div>
+      <div class="svc"><img src="azure-icons/managed-identities.svg" alt=""><div><div class="n">Microsoft Entra ID</div><div class="r">SSO, on-behalf-of for actions, Entra Agent ID and managed identities; no keys.</div></div></div>
+      <div class="svc"><img src="azure-icons/private-endpoint.svg" alt=""><div><div class="n">Private endpoints</div><div class="r">AI Services, AI Search, Cosmos DB, Storage, Key Vault and Container Registry (6).</div></div></div>
+    </div>
+  </section>
+
+  <!-- 2. Call flows -->
+  <section class="card" id="call-flows">
+    <h2>2. Call flows</h2>
+    <p>Figure 2 shows a voice review of a problem invoice, from the storyboard and the cockpit's Architecture tab, on the target components. The voice session starts with every queued item's review results preloaded, so most answers take one turn. Text reviews (flow B) use the same tools with <code>gpt-5-mini</code>.</p>
+    <figure>
+      <div class="canvas">
+        <svg viewBox="0 0 1090 1125" role="img" aria-labelledby="fig2-title fig2-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="fig2-title">Figure 2. Voice review of a problem invoice with human sign-off</title>
+          <desc id="fig2-desc">Seven participants: CTSO in Microsoft Teams (existing), the new CTSO Approvals Agent, API Management as AI and MCP gateway, Foundry Models gpt-realtime-1.5, the check engine with Foundry IQ and Work IQ, D365 F&amp;O via the ERP MCP server (existing), and the Cosmos DB audit trail. Step 1: Teams sends a text SDP offer to the agent. Step 2: the agent asks the tools, through the gateway, for a queue snapshot with 29 checks and Work IQ context per item; step 3 returns recommendations, evidence and guide citations. Step 4: the agent mints a session secret with Entra and sends the SDP offer to the model through the gateway, which applies Entra auth and logging (guard 2). Step 5: the SDP answer returns to Teams; the secret never reaches the client. Step 6: the CTSO speaks, audio goes directly to the model over WebRTC (guard 4). Step 7: the model answers in audio and text from the preloaded snapshot: request a change, over PO balance, duplicate. Step 8: the CTSO says request the change. Step 9: the model says ready for your sign-off and calls prepare_signoff. Step 10: Teams sends the tool call to the agent, which returns a sign-off card; nothing runs yet. Step 11: the CTSO says confirm; the app, not the model, matches it and the agent mints a single-use token (guard 6). Step 12: the agent requests the change in D365 as the user through the gateway; step 13 returns the new state, back to Technology Finance. Step 14: the agent writes the decision record to the audit trail (guard 7). Step 15: Teams receives the result card and a system note so the agent announces the outcome. Alternative path, guard 6, no sign-off no write: the CTSO asks to approve all clean invoices under 50K; the model returns one batch card listing each ready item; confirming an expired or already used card is refused with HTTP 400 and nothing is executed.</desc>
+          <defs>
+            <marker id="f2-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0078D4"/></marker>
+            <marker id="f2-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#505050"/></marker>
+            <marker id="f2-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D13438"/></marker>
+          </defs>
+
+          <rect class="stripe" x="165" y="112" width="140" height="1008"/>
+          <rect class="stripe" x="475" y="112" width="140" height="1008"/>
+          <rect class="stripe" x="785" y="112" width="140" height="1008"/>
+
+          <!-- Participants -->
+          <rect class="seq-head-ext" x="10" y="10" width="140" height="100" rx="8"/>
+          <g class="nbadge" transform="translate(65,18)"><rect width="30" height="30" rx="6"/><text x="15" y="18" style="font-size:7px">TEAMS</text></g>
+          <text class="seq-head-text" x="80" y="72">CTSO in</text>
+          <text class="seq-head-text" x="80" y="90">Microsoft Teams</text>
+
+          <rect class="seq-head-vg" x="165" y="10" width="140" height="100" rx="8"/>
+          <text class="seq-head-text-w" x="235" y="56">CTSO Approvals</text>
+          <text class="seq-head-text-w" x="235" y="75">Agent (new)</text>
+
+          <rect class="seq-head" x="320" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/api-management.svg" x="375" y="18" width="30" height="30"><title>API Management Services</title></image>
+          <text class="seq-head-text" x="390" y="72">API Management</text>
+          <text class="seq-head-text" x="390" y="90">AI + MCP gateway</text>
+
+          <rect class="seq-head" x="475" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/foundry-models.svg" x="530" y="18" width="30" height="30"><title>Foundry Models</title></image>
+          <text class="seq-head-text" x="545" y="72">Foundry Models</text>
+          <text class="seq-head-text" x="545" y="90">gpt-realtime-1.5</text>
+
+          <rect class="seq-head" x="630" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/container-apps.svg" x="685" y="18" width="30" height="30"><title>Container Apps</title></image>
+          <text class="seq-head-text" x="700" y="72">Check engine</text>
+          <text class="seq-head-text" x="700" y="90">IQ · Work IQ</text>
+
+          <rect class="seq-head-ext" x="785" y="10" width="140" height="100" rx="8"/>
+          <g class="nbadge" transform="translate(840,18)"><rect width="30" height="30" rx="6"/><text x="15" y="19" style="font-size:8.5px">D365</text></g>
+          <text class="seq-head-text" x="855" y="72">D365 F&amp;O</text>
+          <text class="seq-head-text" x="855" y="90">via ERP MCP</text>
+
+          <rect class="seq-head" x="940" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/cosmos-db.svg" x="995" y="18" width="30" height="30"><title>Azure Cosmos DB</title></image>
+          <text class="seq-head-text" x="1010" y="72">Audit trail</text>
+          <text class="seq-head-text" x="1010" y="90">Cosmos DB</text>
+
+          <line class="lifeline" x1="80" y1="110" x2="80" y2="1120"/>
+          <line class="lifeline" x1="235" y1="110" x2="235" y2="1120"/>
+          <line class="lifeline" x1="390" y1="110" x2="390" y2="1120"/>
+          <line class="lifeline" x1="545" y1="110" x2="545" y2="1120"/>
+          <line class="lifeline" x1="700" y1="110" x2="700" y2="1120"/>
+          <line class="lifeline" x1="855" y1="110" x2="855" y2="1120"/>
+          <line class="lifeline" x1="1010" y1="110" x2="1010" y2="1120"/>
+
+          <!-- Session start -->
+          <line class="msg" x1="80" y1="150" x2="235" y2="150" marker-end="url(#f2-solid)"/>
+          <g class="step"><circle cx="100" cy="137" r="9"/><text x="100" y="141">1</text></g>
+          <text class="msg-label" x="114" y="142"><tspan class="type-text">TEXT</tspan> Start voice: SDP offer</text>
+
+          <line class="msg" x1="235" y1="195" x2="700" y2="195" marker-end="url(#f2-solid)"/>
+          <circle class="pass" cx="390" cy="195" r="4.5"/>
+          <g class="step"><circle cx="255" cy="182" r="9"/><text x="255" y="186">2</text></g>
+          <text class="msg-label" x="269" y="187"><tspan class="type-text">TEXT</tspan> Queue snapshot: 29 checks + Work IQ per item</text>
+
+          <line class="msg-ret" x1="700" y1="240" x2="235" y2="240" marker-end="url(#f2-dash)"/>
+          <circle class="pass" cx="390" cy="240" r="4.5"/>
+          <g class="step"><circle cx="255" cy="227" r="9"/><text x="255" y="231">3</text></g>
+          <text class="msg-label" x="269" y="232"><tspan class="type-text">TEXT</tspan> Recommendation, evidence, guide citations</text>
+
+          <line class="msg" x1="235" y1="285" x2="545" y2="285" marker-end="url(#f2-solid)"/>
+          <circle class="pass" cx="390" cy="285" r="4.5"/>
+          <g class="step"><circle cx="255" cy="272" r="9"/><text x="255" y="276">4</text></g>
+          <text class="msg-label" x="269" y="277"><tspan class="type-text">TEXT</tspan> Session secret (Entra) + SDP offer</text>
+
+          <rect class="note" x="315" y="298" width="150" height="28" rx="6"/>
+          <text class="note-text note-sm" x="390" y="317">② Entra auth · logs</text>
+
+          <line class="msg-ret" x1="545" y1="365" x2="80" y2="365" marker-end="url(#f2-dash)"/>
+          <circle class="pass" cx="235" cy="365" r="4.5"/><circle class="pass" cx="390" cy="365" r="4.5"/>
+          <g class="step"><circle cx="100" cy="352" r="9"/><text x="100" y="356">5</text></g>
+          <text class="msg-label" x="114" y="357"><tspan class="type-text">TEXT</tspan> SDP answer; the secret never reaches the client</text>
+
+          <!-- Review by voice -->
+          <line class="msg" x1="80" y1="410" x2="545" y2="410" marker-end="url(#f2-solid)"/>
+          <g class="step"><circle cx="100" cy="397" r="9"/><text x="100" y="401">6</text></g>
+          <text class="msg-label" x="114" y="402"><tspan class="type-audio">AUDIO</tspan> “Review the Adatum service desk invoice”</text>
+          <text class="note-aside" x="556" y="414">④ direct WebRTC media</text>
+
+          <line class="msg-ret" x1="545" y1="455" x2="80" y2="455" marker-end="url(#f2-dash)"/>
+          <g class="step"><circle cx="100" cy="442" r="9"/><text x="100" y="446">7</text></g>
+          <text class="msg-label" x="114" y="447"><tspan class="type-audio">AUDIO</tspan> + <tspan class="type-text">TEXT</tspan> “Request a change: over PO balance, duplicate”</text>
+          <text class="note-aside" x="556" y="459">from the preloaded snapshot</text>
+
+          <line class="msg" x1="80" y1="500" x2="545" y2="500" marker-end="url(#f2-solid)"/>
+          <g class="step"><circle cx="100" cy="487" r="9"/><text x="100" y="491">8</text></g>
+          <text class="msg-label" x="114" y="492"><tspan class="type-audio">AUDIO</tspan> “Request the change”</text>
+
+          <line class="msg-ret" x1="545" y1="545" x2="80" y2="545" marker-end="url(#f2-dash)"/>
+          <g class="step"><circle cx="100" cy="532" r="9"/><text x="100" y="536">9</text></g>
+          <text class="msg-label" x="114" y="537"><tspan class="type-audio">AUDIO</tspan> + <tspan class="type-text">TEXT</tspan> “Ready for your sign-off” + prepare_signoff call</text>
+
+          <!-- Human sign-off -->
+          <line class="msg" x1="80" y1="590" x2="235" y2="590" marker-end="url(#f2-solid)"/>
+          <g class="step"><circle cx="100" cy="577" r="9"/><text x="100" y="581">10</text></g>
+          <text class="msg-label" x="114" y="582"><tspan class="type-text">TEXT</tspan> Tool call → sign-off card; nothing runs yet</text>
+
+          <line class="msg" x1="80" y1="635" x2="235" y2="635" marker-end="url(#f2-solid)"/>
+          <g class="step"><circle cx="100" cy="622" r="9"/><text x="100" y="626">11</text></g>
+          <text class="msg-label" x="114" y="627"><tspan class="type-text">TEXT</tspan> “Confirm”: matched by the app, not the model</text>
+
+          <rect class="note" x="160" y="648" width="150" height="28" rx="6"/>
+          <text class="note-text note-sm" x="235" y="667">⑥ single-use token</text>
+
+          <line class="msg" x1="235" y1="720" x2="855" y2="720" marker-end="url(#f2-solid)"/>
+          <circle class="pass" cx="390" cy="720" r="4.5"/>
+          <g class="step"><circle cx="255" cy="707" r="9"/><text x="255" y="711">12</text></g>
+          <text class="msg-label" x="269" y="712"><tspan class="type-text">TEXT</tspan> Request change as the user (OBO)</text>
+
+          <line class="msg-ret" x1="855" y1="765" x2="235" y2="765" marker-end="url(#f2-dash)"/>
+          <circle class="pass" cx="390" cy="765" r="4.5"/>
+          <g class="step"><circle cx="255" cy="752" r="9"/><text x="255" y="756">13</text></g>
+          <text class="msg-label" x="269" y="757"><tspan class="type-text">TEXT</tspan> New state: back to Technology Finance</text>
+
+          <line class="msg" x1="235" y1="810" x2="1010" y2="810" marker-end="url(#f2-solid)"/>
+          <g class="step"><circle cx="255" cy="797" r="9"/><text x="255" y="801">14</text></g>
+          <text class="msg-label" x="269" y="802"><tspan class="type-text">TEXT</tspan> Decision record: user, checks, comment, model, trace id</text>
+
+          <rect class="note" x="935" y="823" width="150" height="28" rx="6"/>
+          <text class="note-text note-sm" x="1010" y="842">⑦ audit + trace</text>
+
+          <line class="msg-ret" x1="235" y1="890" x2="80" y2="890" marker-end="url(#f2-dash)"/>
+          <g class="step"><circle cx="100" cy="877" r="9"/><text x="100" y="881">15</text></g>
+          <text class="msg-label" x="114" y="882"><tspan class="type-text">TEXT</tspan> Result card + system note; the agent announces it</text>
+
+          <!-- Alternative path -->
+          <rect class="alt-frame" x="5" y="915" width="1080" height="200" rx="6"/>
+          <rect class="alt-tab" x="5" y="915" width="300" height="24" rx="4"/>
+          <text class="alt-tab-text" x="15" y="932">⑥ No sign-off, no write</text>
+
+          <line class="msg" x1="80" y1="970" x2="545" y2="970" marker-end="url(#f2-solid)"/>
+          <text class="msg-label" x="100" y="962"><tspan class="type-audio">AUDIO</tspan> “Approve all the clean invoices under 50K”</text>
+
+          <line class="msg-ret" x1="545" y1="1015" x2="80" y2="1015" marker-end="url(#f2-dash)"/>
+          <text class="msg-label" x="100" y="1007"><tspan class="type-audio">AUDIO</tspan> + <tspan class="type-text">TEXT</tspan> One batch card listing each ready item (max 20)</text>
+
+          <line class="msg-block" x1="80" y1="1060" x2="235" y2="1060" marker-end="url(#f2-red)"/>
+          <text class="msg-label" x="100" y="1052"><tspan class="type-text">TEXT</tspan> Confirm an expired or already-used card</text>
+
+          <line class="msg-block" x1="235" y1="1100" x2="80" y2="1100" marker-end="url(#f2-red)"/>
+          <text class="msg-label" x="100" y="1092"><tspan class="type-text">TEXT</tspan> Refused (HTTP 400): nothing is executed</text>
+        </svg>
+      </div>
+      <figcaption>Figure 2. Voice review of a problem invoice with human sign-off</figcaption>
+      <p class="legend-note">Solid blue = request or call; dashed grey = response; dashed red = refused. Open circles mark messages that pass through the gateway or the Agent API. <span class="pill-type audio">Audio</span> and <span class="pill-type text">Text</span> tags show the payload type of each message.</p>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:210px">Flow</th><th style="width:230px">Request → response</th><th>Steps</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A. Morning digest</td><td><span class="pill-type text">Text</span> → <span class="pill-type text">Text</span> + card</td><td>Logic Apps 08:00 trigger → agent lists the queue → proactive digest card in Teams through Bot Service: items, value, items that need attention, SLA breaches. Demo: the digest card renders when the page opens.</td></tr>
+          <tr><td class="id">B. Text review (Teams chat or cockpit)</td><td><span class="pill-type text">Text</span> → <span class="pill-type text">Text</span> + brief card</td><td>Message → Agent API → <code>gpt-5-mini</code> with tool calling (max 12 rounds) → <code>get_invoice</code> / <code>get_memo</code>, <code>run_checks</code>, <code>get_work_context</code>, <code>search_policy</code> → brief card + short narrative (cockpit max 120 words; Teams one spoken line + 3 bullets).</td></tr>
+          <tr><td class="id">C. Voice review (Figure 2)</td><td><span class="pill-type audio">Audio</span> → <span class="pill-type audio">Audio</span> + <span class="pill-type text">Text</span> + cards</td><td>Pre-minted session secret + SDP proxy → WebRTC session with the queue snapshot preloaded → spoken answer in one turn → display tools (<code>show_item_card</code>, <code>show_queue</code>, <code>prepare_signoff</code>) put cards on screen.</td></tr>
+          <tr><td class="id">D. Sign-off and execution</td><td><span class="pill-type text">Text</span> (Confirm or “confirm”) → <span class="pill-type text">Text</span> result card</td><td>Card → app mints an item-bound token → write as the user (OBO) through ERP MCP or memo portal MCP → new workflow state → audit record → system note back to the agent.</td></tr>
+          <tr><td class="id">E. Policy Q&amp;A</td><td><span class="pill-type text">Text</span> or <span class="pill-type audio">Audio</span> → answer with citations</td><td><code>search_policy</code> over Foundry IQ → answer citing guide and page (e.g. D1 p5, D1 p6); if the guides do not cover it, the agent says so.</td></tr>
+          <tr><td class="id">F. Batch approval</td><td><span class="pill-type text">Text</span> or <span class="pill-type audio">Audio</span> → batch card</td><td>“Approve all the clean invoices under 50K” → checks each candidate → excludes anything not READY TO APPROVE → one card listing each item → nothing runs until the approver confirms.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. Demo build -->
+  <section class="card" id="demo-build">
+    <h2>3. Demo build vs target</h2>
+    <p>This repository runs the same flows and tool contracts on synthetic data. It uses live Azure models and local stand-ins for the rest, so the target components can be swapped in one at a time.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:250px">Target component</th><th>Demo build (this repository)</th><th style="width:140px">Status</th></tr></thead>
+        <tbody>
+          <tr><td class="id">gpt-5-mini text agent</td><td>Live Azure OpenAI deployment discovered by <code>setup-azure.ps1</code> (prefers UAE North); chat completions with tool calling (<code>app/agent.py</code>).</td><td><span class="status live">Live</span></td></tr>
+          <tr><td class="id">gpt-realtime-1.5 voice</td><td>Live WebRTC session on the GA <code>/openai/v1/realtime</code> endpoints; server-minted ephemeral secret and SDP proxy (<code>app/realtime.py</code>).</td><td><span class="status live">Live</span></td></tr>
+          <tr><td class="id">Foundry Agent Service</td><td>Python orchestrator with the same tool contracts: text agent plus realtime tool router.</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">Teams + Azure Bot Service</td><td>Teams look-alike page (<code>/teams</code>) with the same cards and live voice; not connected to Teams.</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">Approvals Cockpit</td><td>FastAPI + static UI (<code>web/cockpit.*</code>).</td><td><span class="status live">Live</span></td></tr>
+          <tr><td class="id">AI gateway + Content Safety</td><td>The app calls Azure OpenAI directly. A local detector flags hidden instructions in attachments.</td><td><span class="status none">Not in demo</span></td></tr>
+          <tr><td class="id">Dynamics 365 ERP MCP server</td><td><code>app/fo.py</code> mock plus <code>app/fo_mcp_server.py</code> with ERP MCP tool names (<code>data_find_entities</code>, <code>api_invoke_action</code>, …); writes need a confirmation token.</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">Memo portal MCP (SharePoint)</td><td><code>app/memo_portal.py</code> over <code>data/runtime/state.json</code>.</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">⑤ Check engine</td><td>29 deterministic rules in <code>app/checks.py</code>, unit tested (<code>tests/test_checks.py</code>).</td><td><span class="status live">Live</span></td></tr>
+          <tr><td class="id">Foundry IQ</td><td>BM25 over the 3 guide PDFs plus the check catalogue (<code>app/policy.py</code>).</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">Document Intelligence</td><td>pypdf + field and signal extraction on generated PDFs (<code>app/docanalysis.py</code>).</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">Work IQ</td><td>Synthetic Outlook, Teams-meeting, Teams-chat and SharePoint signals (<code>app/workiq.py</code>); no Microsoft Graph calls.</td><td><span class="status sim">Simulated</span></td></tr>
+          <tr><td class="id">⑥ Sign-off gate</td><td>HMAC tokens bound to item, action and comment; single-use and expiring (<code>app/confirm.py</code>).</td><td><span class="status live">Live</span></td></tr>
+          <tr><td class="id">① Entra ID, OBO</td><td>Keyless: Azure CLI credential locally, managed identity in Azure. OBO is simulated and recorded as such in the audit trail. The public demo uses an access-key sign-in.</td><td><span class="status stand">Partly live</span></td></tr>
+          <tr><td class="id">⑦ Cosmos DB + App Insights</td><td>Append-only <code>data/runtime/audit.jsonl</code> with trace ids, model, tokens and latency.</td><td><span class="status stand">Local stand-in</span></td></tr>
+          <tr><td class="id">Logic Apps digest</td><td>The digest card is rendered when the page loads.</td><td><span class="status none">Not in demo</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Demo hosting</h3>
+    <p><code>scripts/deploy-azure.ps1</code> uses <code>az</code> only. It builds the image in a Basic Azure Container Registry and deploys it to Azure Container Apps: one replica, 1 vCPU, 2 GiB, public HTTPS ingress. The defaults are resource group <code>rg-cbd-approvals-demo</code> in Sweden Central. The app's system-assigned managed identity gets <em>AcrPull</em> and <em>Cognitive Services OpenAI User</em> on the text and realtime accounts. The access key and the confirmation secret are stored as Container Apps secrets. Demo state lives in the container and reseeds on restart.</p>
+    <div class="callout warn"><strong>Regions differ from the target.</strong> Demo app: Sweden Central (default). Text model: UAE North. Voice model: East US 2 (Architecture tab). The README says realtime runs in East US 2 or Sweden Central, not UAE North, but the BOQ prices <code>gpt-realtime-1.5</code> as Global Standard in the UAE North resource. Confirm this before the production design is fixed (action 6).</div>
+  </section>
+
+  <!-- 4. Guardrails -->
+  <section class="card" id="guardrails">
+    <h2>4. Guardrails and content safety</h2>
+    <div class="callout principle">Principle: the agent recommends and the approver decides. The model has no write tools; a decision runs only after the human signs an item-bound card, in the approver's own identity.</div>
+
+    <h3>4.1 Platform facts</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:55%">Fact</th><th>Implication</th></tr></thead>
+        <tbody>
+          <tr><td>Global Standard deployments keep data at rest in UAE North but may process prompts in any Azure geography (BOQ notes, <code>scripts/build_boq.py</code>).</td><td>See section 5. Strict in-region processing means regional PTU for gpt-5-mini (minimum 25 PTU) and no voice, because gpt-realtime has no in-region option (BOQ options B and C).</td></tr>
+          <tr><td>Voice media flows directly between the Teams client and the realtime model. The server only mints the ephemeral secret and proxies the SDP (<code>app/realtime.py</code>).</td><td>Gateway controls ② ③ cover session setup and text calls, not the audio stream. Voice relies on ④ client controls, model-side guardrails and ⑥ (action 7).</td></tr>
+          <tr><td>The pre-minted secret embeds the queue snapshot. It is reused only while the queue is unchanged and for at most 15 minutes (<code>app/realtime.py</code>).</td><td>Connecting takes about 3 s (README), and the review facts are never stale.</td></tr>
+          <tr><td>Whisper can turn background noise into phrases. Those transcripts are deleted and their replies cancelled (README).</td><td>Push-to-talk is the default, with a browser speech gate. Hands-free mode uses stricter server VAD.</td></tr>
+          <tr><td>The Dynamics 365 ERP MCP server ships with D365 F&amp;O, but enablement must be confirmed (BOQ, Q6). Workflow actions through ERP MCP form and action tools are not yet validated (A5, R2).</td><td>The mock MCP server uses the same tool names. The live path needs an F&amp;O sandbox (actions 1 and 9).</td></tr>
+          <tr><td>Content Understanding is not priced in UAE North (BOQ).</td><td>The target uses Document Intelligence S0 prebuilt in UAE North.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.2 Guardrail configuration</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:200px">Control</th><th>What it does</th><th style="width:310px">Examples / notes</th></tr></thead>
+        <tbody>
+          <tr><td class="id">⑥ Sign-off token</td><td>HMAC-SHA256 token bound to the system, item, action, a hash of the comment and the approver. It has a single-use nonce and expires with the card (<code>CONFIRMATION_TTL_SECONDS</code>, default 600 s).</td><td>Minted only by <code>POST /api/confirmations/{id}/confirm</code> after the approver presses Confirm or says “confirm”.</td></tr>
+          <tr><td class="id">Allowed actions</td><td>Memo: approve, return. Invoice: approve, request change. “Reject” is refused with the guide reference.</td><td>D2 step 9: corrections always use Request Change.</td></tr>
+          <tr><td class="id">Read / write separation</td><td>The model's tools are read tools plus <code>request_confirmation</code> / <code>prepare_signoff</code>, which only show a card.</td><td>Text agent: 9 tools. Voice: 7 tools, 3 of them display-only.</td></tr>
+          <tr><td class="id">Batch approval</td><td>At most 20 items per card. The agent excludes items that are not READY TO APPROVE. Approving against a RETURN or REQUEST CHANGE recommendation shows an override warning on the card.</td><td>Storyboard scene 7.</td></tr>
+          <tr><td class="id">⑤ Deterministic checks</td><td>29 rules with evidence and citations. A blocking FAIL leads to RETURN / REQUEST CHANGE; any other FAIL or 2+ WARN leads to REVIEW CAREFULLY.</td><td>Scope 5.3; FX at USD 3.6725.</td></tr>
+          <tr><td class="id">③ Prompt injection</td><td>Attachment text is treated as data. Hidden instructions are reported as a security finding and ignored.</td><td>Target: Prompt Shields at the gateway. Demo: local detector (Litware SOW).</td></tr>
+          <tr><td class="id">④ Voice input</td><td>Push-to-talk, RMS speech gate, noise suppression, no auto-gain, 120 Hz high-pass, far-field noise reduction and a whisper noise filter. Unclear audio gets “Sorry, I didn't catch that.”</td><td>Hands-free mode: server VAD with threshold 0.7 and 550 ms silence.</td></tr>
+          <tr><td class="id">Agent loop limits</td><td>At most 12 model rounds per turn. Tool results are truncated at 24,000 characters. Reasoning effort is low.</td><td><code>app/agent.py</code></td></tr>
+          <tr><td class="id">① Access (demo)</td><td>Access-key sign-in issues a signed HttpOnly session cookie (12 h, Secure over HTTPS). 8 failed attempts in 10 minutes block the IP, and every attempt is audited.</td><td>Target: Entra SSO through Bot Service and Entra sign-in for the cockpit.</td></tr>
+          <tr><td class="id">⑦ Audit</td><td>Records <code>tool_call</code>, <code>chat_turn</code> (tokens, latency), <code>confirmation_requested</code>, <code>decision_executed</code> (acting as, model, trace id) and <code>voice_session_started</code>.</td><td>Target: Cosmos DB + Application Insights. Demo: <code>audit.jsonl</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="guard-model">4.3 Layered guard model</h3>
+    <div class="guards">
+      <div class="guard"><div class="gh"><span>① Identity</span><span class="where">Entra ID · Bot Service</span></div><div class="gb">Teams SSO and cockpit sign-in. Actions run on behalf of the approver, so D365 and the portal record the real approver and the agent cannot exceed the user's DoA. The agent has its own Entra Agent ID, and services use managed identities with no keys.</div></div>
+      <div class="guard"><div class="gh"><span>② AI gateway</span><span class="where">API Management</span></div><div class="gb">Entra auth, token quotas, rate limits on write tools and request logging for every model and tool call. Can reuse CBD's existing AI landing-zone gateway.</div></div>
+      <div class="guard"><div class="gh"><span>③ Prompt Shields</span><span class="where">Content Safety</span></div><div class="gb">Screens prompts and attachment text for injection. Attachment content is data, never instructions.</div></div>
+      <div class="guard"><div class="gh"><span>④ Voice input</span><span class="where">Teams client</span></div><div class="gb">Push-to-talk, speech gate, noise filtering and a hallucination filter keep room noise out. Audio bypasses ② ③, so model-side guardrails must be confirmed.</div></div>
+      <div class="guard"><div class="gh"><span>⑤ Deterministic checks</span><span class="where">Check engine</span></div><div class="gb">Thresholds, FX, duplicates, attachments, VAT and SLA are code with guide citations. The model explains the results; it does not decide the rules.</div></div>
+      <div class="guard"><div class="gh"><span>⑥ Human sign-off</span><span class="where">Agent API</span></div><div class="gb">The model can only show a card. The app mints an item-bound, single-use, expiring token after the approver confirms, and writes refuse anything else. Invoices are never rejected.</div></div>
+      <div class="guard"><div class="gh"><span>⑦ Audit and tracing</span><span class="where">Cosmos DB · App Insights</span></div><div class="gb">Every tool call, recommendation, confirmation and decision is stored with user, model, deployment and trace id.</div></div>
+    </div>
+  </section>
+
+  <!-- 5. Data residency -->
+  <section class="card" id="residency">
+    <h2>5. Data residency position</h2>
+    <p>Target: every workload resource is in UAE North behind private endpoints. Both models are Global Standard deployments in the UAE North resource, so data at rest stays in UAE North while prompts and audio may be processed in any Azure geography. The systems of record (D365 F&amp;O, the SharePoint memo portal and Microsoft 365) stay in CBD's own tenant; this design does not move them.</p>
+    <div class="residency">
+      <div class="res uae">
+        <h4>Stays in UAE North</h4>
+        <ul>
+          <li><img src="azure-icons/foundry-agent-service.svg" alt="">Foundry Agent Service: agents and threads</li>
+          <li><img src="azure-icons/foundry-models.svg" alt="">Model deployments: data at rest</li>
+          <li><img src="azure-icons/foundry-iq.svg" alt="">Foundry IQ on Azure AI Search</li>
+          <li><img src="azure-icons/document-intelligence.svg" alt="">Document Intelligence</li>
+          <li><img src="azure-icons/content-safety.svg" alt="">Content Safety</li>
+          <li><img src="azure-icons/api-management.svg" alt="">API Management (AI + MCP gateway)</li>
+          <li><img src="azure-icons/container-apps.svg" alt="">Container Apps: Agent API, MCP servers</li>
+          <li><img src="azure-icons/container-registry.svg" alt="">Container Registry</li>
+          <li><img src="azure-icons/cosmos-db.svg" alt="">Cosmos DB audit trail</li>
+          <li><img src="azure-icons/storage-account.svg" alt="">Storage: Foundry agent files</li>
+          <li><img src="azure-icons/key-vault.svg" alt="">Key Vault</li>
+          <li><img src="azure-icons/application-insights.svg" alt="">Application Insights / Log Analytics</li>
+          <li><img src="azure-icons/logic-apps.svg" alt="">Logic Apps</li>
+        </ul>
+      </div>
+      <div class="res global">
+        <h4>Processed outside UAE North or to confirm</h4>
+        <ul>
+          <li><img src="azure-icons/foundry-models.svg" alt="">gpt-5-mini inference (Global Standard)</li>
+          <li><img src="azure-icons/foundry-models.svg" alt="">gpt-realtime-1.5 and whisper-1 inference (Global Standard)</li>
+          <li><img src="azure-icons/bot-service.svg" alt="">Azure Bot Service channel: data-residency option TBD</li>
+          <li><span class="badge-neutral"></span>Demo only: app in Sweden Central, voice model in East US 2</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Follow-up actions -->
+  <section class="card" id="open-items">
+    <h2>6. Follow-up actions</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:44px">#</th><th style="width:240px">Action</th><th>Scope</th><th style="width:150px">Owner</th><th style="width:110px">Status</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td class="id">F&amp;O environment with ERP MCP</td><td>Find an F&amp;O demo environment with the ERP MCP server enabled. Ask CBD for the F&amp;O version, ERP MCP enablement and a sandbox (Q6).</td><td><span class="owner">Utku Gulen</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">2</td><td class="id">Memo portal integration</td><td>Is the portal a SharePoint list + Power Automate, is there an API, and which fields hold the approval route (Q5)? This decides the memo portal MCP design.</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">3</td><td class="id">Write scope in Teams</td><td>Approve in Teams, or only prepare and deep-link to the portal / F&amp;O (Q9)? This decides whether the write path and OBO are in scope.</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">4</td><td class="id">Model and residency constraints</td><td>Is Global Standard processing acceptable? If not, regional PTU for gpt-5-mini and no voice (Q10, BOQ options B and C).</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">5</td><td class="id">Reuse CBD's AI gateway</td><td>Publish the agent behind CBD's existing APIM AI gateway (Citadel) instead of a new instance (BOQ option A).</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">6</td><td class="id">Realtime region</td><td>Resolve the conflict: the README says realtime is not in UAE North, but the BOQ prices gpt-realtime-1.5 Global Standard in UAE North.</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">7</td><td class="id">Voice guardrail coverage</td><td>Audio bypasses the gateway. Confirm the guardrails on the realtime deployment and how Prompt Shields apply to spoken input.</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">8</td><td class="id">Bot Service and Work IQ paths</td><td>Confirm the Bot Service data-residency option and the access path for Work IQ (API or MCP) and its licensing.</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">9</td><td class="id">Validate ERP MCP workflow actions</td><td>Approve and Request Change through ERP MCP form / action tools on a sandbox (A5, R2).</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">10</td><td class="id">Guide conflicts</td><td>LPO cost with or without VAT (Q7, check M07); Head of IT mandatory alongside the CTSO (Q8, check M02).</td><td><span class="owner tbd">TBD</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">11</td><td class="id">Seed generator and demo build</td><td>Synthetic data, check engine with unit tests, text and voice agent, cockpit and Teams preview.</td><td><span class="owner">Utku Gulen</span></td><td><span class="status done">Done</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Sources: scope.md v0.1 (15 Oct 2026), README.md, app/*.py, web/architecture.js, scripts/deploy-azure.ps1 and scripts/build_boq.py in this repository. Synthetic data only.<br>
+  Azure icons: official Microsoft Azure Architecture Icons, used unmodified under the Microsoft icon terms for architecture documentation.
+</footer>
+
+</body>
+</html>

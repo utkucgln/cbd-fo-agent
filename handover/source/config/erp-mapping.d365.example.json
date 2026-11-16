@@ -1,0 +1,62 @@
+{
+  "_comment": "Starting point for the Dynamics 365 ERP MCP server (https://<env>.operations.dynamics.com/mcp, normally via the Citadel gateway). Copy to erp-mapping.d365.json, then confirm every tool argument against the tools/list schema returned by the target environment and every field name against data_get_entity_metadata. Values marked VERIFY are standard F&O names that CBD may have extended; values marked CBD are customisations the F&O team must provide (see the handover document).",
+  "find": {
+    "tool": "data_find_entities",
+    "filterStyle": "odata",
+    "args": { "entityName": "{entity}", "filter": "{filters}", "top": "{top}" },
+    "_note": "VERIFY argument names in tools/list. From 10.0.48 data_find_entities_sql replaces the OData variant."
+  },
+  "entities": {
+    "vendors": {
+      "entity": "VendorsV2",
+      "fields": { "VendorAccount": "VendorAccountNumber", "Name": "VendorOrganizationName", "Currency": "CurrencyCode" }
+    },
+    "purchaseOrders": {
+      "entity": "PurchaseOrderHeadersV2",
+      "filter": { "PurchaseOrderStatus": "Confirmed" },
+      "fields": {
+        "PurchaseOrderNumber": "PurchaseOrderNumber", "VendorAccount": "OrderVendorAccountNumber", "VendorName": "VendorName",
+        "Currency": "CurrencyCode", "Status": "PurchaseOrderStatus",
+        "MemoId": "CBDMemoId", "ApprovedAmount": "CBDApprovedAmount", "UsedAmount": "CBDInvoicedAmount", "UnusedAmount": "CBDRemainingAmount",
+        "ProcurementCategory": "ProcurementCategoryName", "ExpenseType": "CBDExpenseType",
+        "ServicePeriodFrom": "CBDServicePeriodFrom", "ServicePeriodTo": "CBDServicePeriodTo", "PaymentSchedule": "PaymentScheduleName"
+      }
+    },
+    "invoices": {
+      "entity": "VendorInvoiceHeaders",
+      "fields": {
+        "InvoiceId": "HeaderReference", "InvoiceNumber": "InvoiceNumber", "VendorAccount": "InvoiceAccount", "VendorName": "VendorName",
+        "PurchaseOrder": "PurchaseOrderNumber", "InvoiceDate": "InvoiceDate", "ReceivedDate": "DocumentDate", "Description": "InvoiceDescription",
+        "NetAmount": "CBDNetAmount", "VAT": "CBDTaxAmount", "InvoiceTotal": "CBDTotalAmount", "Currency": "Currency",
+        "ServicePeriodFrom": "CBDServicePeriodFrom", "ServicePeriodTo": "CBDServicePeriodTo", "MilestoneRef": "CBDMilestoneRef",
+        "Status": "CBDWorkflowStatus"
+      }
+    },
+    "workItems": {
+      "entity": "CBDVendorInvoiceWorkflowItems",
+      "_note": "CBD: custom read-only data entity over WorkflowWorkItemTable + WorkflowTrackingStatusTable for vendor invoice workflows (step name, sequence, assignee, status, dates).",
+      "fields": {
+        "WorkItemId": "WorkItemId", "InvoiceId": "HeaderReference", "Sequence": "StepSequence", "Step": "StepName",
+        "AssignedTo": "UserName", "Status": "WorkItemStatus", "AssignedOn": "AssignedOn", "DueOn": "DueOn"
+      }
+    }
+  },
+  "attachments": {
+    "tool": "data_find_entities",
+    "_note": "VERIFY: document attachments entity for vendor invoices, and the file download tool (see 'Files with Dynamics 365 ERP MCP'). Remove 'download' if attachment content is not exposed; document checks then report missing evidence.",
+    "args": { "entityName": "CBDVendorInvoiceAttachments", "filter": "HeaderReference eq '{invoiceId}'", "top": 50 },
+    "fields": { "DocRef": "AttachmentId", "DocType": "CBDDocumentType", "Title": "Name" }
+  },
+  "invokeTool": "api_invoke_action",
+  "actions": {
+    "approve": {
+      "_note": "CBD: AI tool class (ICustomAPI) that approves the signed-in user's CTSO work item with the comment.",
+      "args": { "actionName": "CBDVendInvoiceWorkflowApprove", "parameters": { "HeaderReference": "{invoiceId}", "Comment": "{comment}" } }
+    },
+    "requestChange": {
+      "_note": "CBD: AI tool class that runs 'Request change' on the CTSO work item. Invoices are never rejected.",
+      "args": { "actionName": "CBDVendInvoiceWorkflowRequestChange", "parameters": { "HeaderReference": "{invoiceId}", "Comment": "{comment}" } }
+    }
+  },
+  "fx": { "AED": 1.0, "USD": 3.6725 }
+}

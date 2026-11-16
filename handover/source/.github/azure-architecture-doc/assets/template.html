@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- TEMPLATE: replace every {{PLACEHOLDER}}, delete sections that are not needed, keep azure-icons/ next to this file. -->
+<title>{{DOC_TITLE}}</title>
+<style>
+  :root {
+    --blue: #0078D4;
+    --blue-dark: #005A9E;
+    --blue-light: #DEECF9;
+    --blue-wash: #EFF6FC;
+    --ink: #201F1E;
+    --muted: #605E5C;
+    --line: #E1DFDD;
+    --soft: #F3F2F1;
+    --page: #F5F7FA;
+    --red: #A4262C;
+    --red-bg: #FDE7E9;
+    --amber: #8A5A00;
+    --amber-bg: #FFF4CE;
+    --green: #107C10;
+    --green-bg: #DFF6DD;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Segoe UI Web (West European)", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    background: var(--page);
+    line-height: 1.55;
+    font-size: 15.5px;
+  }
+  .running-head { background: var(--ink); color: #fff; font-size: 13px; padding: 6px 24px; letter-spacing: .2px; }
+  header.hero { background: linear-gradient(120deg, #003E73 0%, var(--blue) 60%, #2B88D8 100%); color: #fff; padding: 44px 24px 36px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  .hero h1 { margin: 0 0 6px; font-size: 38px; font-weight: 700; letter-spacing: -.3px; }
+  .hero .subtitle { font-size: 19px; opacity: .92; margin: 0 0 16px; }
+  .hero .meta { font-size: 14px; opacity: .9; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.4); }
+  nav.toc { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 1px 4px rgba(0,0,0,.05); }
+  nav.toc ul { list-style: none; margin: 0 auto; padding: 0 24px; max-width: 1180px; display: flex; gap: 2px; overflow-x: auto; }
+  nav.toc a { display: block; padding: 14px 12px; color: var(--muted); text-decoration: none; font-size: 14px; font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+  nav.toc a:hover, nav.toc a:focus-visible { color: var(--blue); border-bottom-color: var(--blue); outline: none; }
+  main { padding: 28px 24px 48px; }
+  section.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 28px 32px; margin-bottom: 24px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  h2 { color: var(--blue); font-size: 25px; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid var(--blue-light); }
+  h3 { color: var(--blue-dark); font-size: 19px; margin: 26px 0 10px; }
+  p { margin: 0 0 12px; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+
+  /* At a glance */
+  .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 18px; }
+  .glance div { background: var(--blue-wash); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; }
+  .glance .k { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; }
+  .glance .v { font-size: 16px; font-weight: 600; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  thead th { text-align: left; color: var(--blue); font-weight: 700; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 9px 10px; background: #fff; }
+  tbody td { padding: 9px 10px; vertical-align: top; border-bottom: 1px solid var(--line); }
+  tbody tr:nth-child(odd) td { background: #F8F8F8; }
+  tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+  td.id { font-weight: 700; white-space: nowrap; }
+
+  /* Figures */
+  figure { margin: 18px 0 8px; }
+  figure .canvas { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 12px; overflow-x: auto; }
+  figure svg { display: block; width: 100%; height: auto; min-width: 760px; font-family: inherit; }
+  figcaption { text-align: center; font-style: italic; color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .legend-note { font-size: 13px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .badge-neutral { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid #8A8886; background: var(--soft); vertical-align: -2px; }
+  .swatch { display: inline-block; width: 28px; height: 0; vertical-align: middle; margin: 0 4px; border-top: 2.5px solid var(--blue); }
+  .swatch.text { border-top: 2.5px dashed #8764B8; }
+  .pill-type { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .pill-type.audio { background: var(--blue-light); color: var(--blue-dark); }
+  .pill-type.text { background: #EFE6F7; color: #5C2E91; }
+  .owner { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--blue-light); color: var(--blue-dark); white-space: nowrap; }
+  .owner.tbd { background: var(--soft); color: var(--muted); }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .status.open { background: var(--amber-bg); color: var(--amber); }
+  .status.done { background: var(--green-bg); color: var(--green); }
+
+  /* SVG: architecture diagram */
+  .lane rect { fill: var(--soft); }
+  .lane text { fill: var(--muted); font-weight: 700; font-size: 13.5px; text-anchor: middle; }
+  .azure-boundary { fill: #FBFDFF; stroke: var(--blue); stroke-width: 2; }
+  .azure-boundary-title { fill: var(--blue); font-weight: 700; font-size: 14px; }
+  .device-tag { fill: var(--muted); font-size: 12px; font-style: italic; }
+  .bx { fill: #fff; stroke: var(--blue); stroke-width: 1.5; }
+  .bx-new { fill: #fff; stroke: var(--blue); stroke-width: 2.5; }
+  .bx-existing { fill: #fff; stroke: #8A8886; stroke-width: 1.5; }
+  .bx-tbd { fill: #fff; stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .bx-grey { fill: var(--soft); stroke: #C8C6C4; stroke-width: 1.2; }
+  .tag-new { fill: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .tag-existing { fill: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+  .t-title { font-weight: 700; font-size: 15px; fill: var(--ink); }
+  .t-title-sm { font-weight: 700; font-size: 13.5px; fill: var(--ink); }
+  .t-sub { font-size: 12.5px; fill: var(--muted); }
+  .t-tbd { font-size: 12px; font-style: italic; fill: var(--amber); }
+  .t-cc { font-size: 13px; fill: var(--ink); }
+  .zone { fill: var(--blue-wash); stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 7 5; }
+  .zone-title { font-weight: 700; font-size: 15px; fill: var(--blue-dark); }
+  .chip { fill: var(--blue); }
+  .chip-text { fill: #fff; font-weight: 600; font-size: 13.5px; text-anchor: middle; }
+  .chip-text-sm { fill: #fff; font-weight: 600; font-size: 12.5px; text-anchor: middle; }
+  .gw-bar { fill: var(--blue); }
+  .gw-bar-2 { fill: var(--blue-dark); }
+  .gw-title { fill: #fff; font-weight: 700; font-size: 16px; }
+  .gw-sub { fill: #fff; font-size: 12.5px; opacity: .95; }
+  .icon-plate { fill: #fff; }
+  .flow { stroke: var(--blue); stroke-width: 2; fill: none; }
+  .flow-text { stroke: #8764B8; stroke-width: 2; fill: none; stroke-dasharray: 7 5; }
+  .flow-label { font-size: 12.5px; fill: var(--muted); }
+  .flow-label-voice { font-size: 12.5px; fill: var(--blue); font-weight: 600; }
+  .flow-label-text { font-size: 12.5px; fill: #8764B8; font-weight: 600; }
+  .nbadge rect { fill: var(--soft); stroke: #8A8886; stroke-width: 1.5; }
+  .nbadge text { fill: var(--muted); font-weight: 700; font-size: 11px; text-anchor: middle; }
+  .nbadge .glyph { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+  .nbadge .glyph-dot { fill: var(--muted); }
+
+  /* SVG: sequence diagram */
+  .seq-head { fill: #fff; stroke: var(--blue); stroke-width: 1.5; }
+  .seq-head-vg { fill: var(--blue); }
+  .seq-head-ext { fill: var(--soft); stroke: #8A8886; stroke-width: 1.5; }
+  .seq-head-text { font-weight: 700; font-size: 13.5px; fill: var(--ink); text-anchor: middle; }
+  .seq-head-text-w { font-weight: 700; font-size: 14px; fill: #fff; text-anchor: middle; }
+  .stripe { fill: #FAF9F8; }
+  .lifeline { stroke: #A19F9D; stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .msg { stroke: var(--blue); stroke-width: 1.8; fill: none; }
+  .msg-ret { stroke: #505050; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; }
+  .msg-block { stroke: #D13438; stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; }
+  .msg-label { font-size: 13px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; }
+  .msg-label-mid { text-anchor: middle; }
+  .type-audio { fill: var(--blue); font-weight: 700; font-size: 11px; letter-spacing: .4px; }
+  .type-text { fill: #8764B8; font-weight: 700; font-size: 11px; letter-spacing: .4px; }
+  .pass { fill: #fff; stroke: #605E5C; stroke-width: 1.5; }
+  .step circle { fill: var(--blue); }
+  .step text { fill: #fff; font-size: 11.5px; font-weight: 700; text-anchor: middle; }
+  .note { fill: var(--blue-light); stroke: var(--blue); stroke-width: 1.3; }
+  .note-text { font-weight: 700; font-size: 13px; fill: var(--ink); text-anchor: middle; }
+  .note-sm { font-size: 12.5px; }
+  .note-aside { font-size: 12.5px; fill: var(--muted); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  .alt-frame { fill: none; stroke: #D13438; stroke-width: 1.4; stroke-dasharray: 6 4; }
+  .alt-tab { fill: var(--red-bg); stroke: #D13438; stroke-width: 1.2; }
+  .alt-tab-text { fill: var(--red); font-weight: 700; font-size: 12.5px; }
+  .quote-box { fill: #fff; stroke: #D13438; stroke-width: 1.2; }
+  .quote-text { font-size: 12.5px; font-style: italic; fill: var(--ink); text-anchor: middle; }
+  .quote-aside { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+
+  /* Cards and lists */
+  .decisions { list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+  .decisions li { border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 6px; padding: 12px 14px; background: #fff; }
+  .decisions li strong { display: block; margin-bottom: 4px; color: var(--ink); }
+  .svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+  .svc { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .svc img { width: 36px; height: 36px; flex: 0 0 36px; }
+  .svc .n { font-weight: 700; font-size: 14px; }
+  .svc .r { font-size: 13px; color: var(--muted); }
+  .guards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 8px; }
+  .guard { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .guard .gh { background: var(--blue); color: #fff; font-weight: 700; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .guard .gh .where { font-size: 12px; font-weight: 600; background: rgba(255,255,255,.2); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+  .guard .gb { padding: 10px 14px; font-size: 14.5px; }
+  .callout { border-radius: 8px; padding: 12px 16px; margin: 14px 0; font-size: 14.5px; }
+  .callout.info { background: var(--blue-wash); border-left: 4px solid var(--blue); }
+  .callout.warn { background: var(--amber-bg); border-left: 4px solid #C19C00; }
+  .callout.principle { background: var(--green-bg); border-left: 4px solid var(--green); font-weight: 600; }
+  .callout em { color: var(--muted); }
+  .tier { display: inline-block; min-width: 34px; text-align: center; font-weight: 700; border-radius: 4px; padding: 1px 6px; color: #fff; }
+  .tier.t0 { background: var(--green); }
+  .tier.t1 { background: var(--blue); }
+  .tier.t2 { background: #C19C00; }
+  .tier.t3 { background: #D13438; }
+  .residency { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .res { border-radius: 8px; padding: 14px 16px; border: 1px solid var(--line); }
+  .res h4 { margin: 0 0 8px; font-size: 15px; }
+  .res.global { background: var(--amber-bg); border-color: #E6D28A; }
+  .res.uae { background: var(--green-bg); border-color: #A9D8A6; }
+  .res ul { margin: 0; padding-left: 0; list-style: none; }
+  .res li { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14.5px; }
+  .res li img { width: 26px; height: 26px; }
+  .res li .badge-neutral { width: 26px; height: 26px; border-radius: 6px; flex: 0 0 26px; }
+  footer { text-align: center; font-size: 12.5px; color: var(--muted); padding: 0 24px 32px; }
+
+  @media (max-width: 760px) {
+    .hero h1 { font-size: 28px; }
+    section.card { padding: 20px 18px; }
+    .residency { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #fff; font-size: 12.5px; }
+    nav.toc { display: none; }
+    section.card { box-shadow: none; }
+    figure, .guard, .decisions li, tr { page-break-inside: avoid; }
+    figure svg { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="running-head">{{RUNNING_HEAD}}</div>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>{{DOC_TITLE}}</h1>
+    <p class="subtitle">{{SUBTITLE}}</p>
+    <!-- Optional: <div class="meta"><span>Prepared by …</span><span>{{DATE}}</span><span class="pill">Status: Draft</span></div> -->
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <ul>
+    <li><a href="#architecture">1. Architecture</a></li>
+    <li><a href="#call-flows">2. Call flows</a></li>
+    <li><a href="#configuration">3. Configuration</a></li>
+    <li><a href="#guardrails">4. Guardrails</a></li>
+    <li><a href="#residency">5. Residency</a></li>
+    <li><a href="#open-items">6. Follow-ups</a></li>
+  </ul>
+</nav>
+
+<main class="wrap">
+
+  <!-- 1. Target architecture -->
+  <section class="card" id="architecture">
+    <h2>1. Target architecture</h2>
+    <p>{{ARCHITECTURE_SUMMARY: hosting, edge path, how the new component reaches the model/backends, what stays existing.}}</p>
+
+    <figure>
+      <div class="canvas">
+        <!-- Coordinates: lane labels x 0..108, content x 125..1090. See references/diagram-patterns.md. -->
+        <svg viewBox="0 0 1110 875" role="img" aria-labelledby="fig1-title fig1-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="fig1-title">Figure 1. Target architecture ({{REGION}})</title>
+          <desc id="fig1-desc">{{FIGURE_1_DESCRIPTION: one paragraph describing every box and arrow for screen readers.}}</desc>
+          <defs>
+            <marker id="f1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0078D4"/>
+            </marker>
+            <marker id="f1-arrow-text" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#8764B8"/>
+            </marker>
+          </defs>
+
+          <!-- Lane labels -->
+          <g class="lane">
+            <rect x="0" y="10" width="108" height="70" rx="6"/><text x="54" y="50">Channel</text>
+            <rect x="0" y="160" width="108" height="75" rx="6"/><text x="54" y="202">Edge</text>
+            <rect x="0" y="290" width="108" height="210" rx="6"/><text x="54" y="400">Compute</text>
+            <rect x="0" y="540" width="108" height="70" rx="6"/><text x="54" y="580">Gateways</text>
+            <rect x="0" y="650" width="108" height="110" rx="6"/><text x="54" y="710">Backends</text>
+            <rect x="0" y="780" width="108" height="65" rx="6"/><text x="54" y="817">Cross-cutting</text>
+          </g>
+
+          <!-- Channel (client device) -->
+          <rect class="bx" x="125" y="10" width="965" height="70" rx="8"/>
+          <image href="azure-icons/mobile.svg" x="300" y="22" width="40" height="40"><title>Mobile</title></image>
+          <text class="t-title" x="350" y="41">{{CLIENT_APP}}</text>
+          <text class="t-sub" x="350" y="63">{{CLIENT_CAPABILITIES}}</text>
+          <text class="device-tag" x="1078" y="30" text-anchor="end">customer device</text>
+
+          <!-- Primary (solid blue) and secondary (dashed purple) channels; both ways = request and response -->
+          <line class="flow" x1="440" y1="82" x2="440" y2="159" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label-voice" x="428" y="102" text-anchor="end">{{PRIMARY_CHANNEL}} · {{TRANSPORT}}</text>
+          <text class="flow-label" x="428" y="119" text-anchor="end">request: {{TYPE}} · response: {{TYPE}}</text>
+          <line class="flow-text" x1="930" y1="82" x2="930" y2="159" marker-start="url(#f1-arrow-text)" marker-end="url(#f1-arrow-text)"/>
+          <text class="flow-label-text" x="918" y="102" text-anchor="end">{{SECONDARY_CHANNEL}} · {{TRANSPORT}}</text>
+          <text class="flow-label" x="918" y="119" text-anchor="end">request: {{TYPE}} · response: {{TYPE}}</text>
+
+          <!-- Edge (existing, non-Azure component uses a neutral badge) -->
+          <rect class="bx-existing" x="125" y="160" width="965" height="75" rx="8"/>
+          <g class="nbadge" transform="translate(300,178)">
+            <rect width="36" height="36" rx="8"/><text x="18" y="22" style="font-size:10px">{{EDGE_MONOGRAM}}</text>
+          </g>
+          <text class="t-title" x="348" y="192">{{EDGE_TITLE}}</text>
+          <text class="t-sub" x="348" y="214">{{EDGE_DETAIL}}</text>
+          <text class="tag-existing" x="1078" y="177" text-anchor="end">EXISTING</text>
+
+          <!-- Azure boundary -->
+          <rect class="azure-boundary" x="115" y="255" width="985" height="605" rx="12"/>
+          <text class="azure-boundary-title" x="128" y="277">Microsoft Azure · {{REGION}}</text>
+
+          <!-- Compute zone -->
+          <rect class="zone" x="125" y="290" width="965" height="210" rx="10"/>
+          <image href="azure-icons/aks.svg" x="492" y="299" width="28" height="28"><title>Kubernetes Services</title></image>
+          <text class="zone-title" x="528" y="319">{{ZONE_TITLE}}</text>
+
+          <line class="flow" x1="440" y1="237" x2="440" y2="328" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label-voice" x="450" y="249">{{PRIMARY_SHORT}}</text>
+          <line class="flow-text" x1="930" y1="237" x2="930" y2="328" marker-start="url(#f1-arrow-text)" marker-end="url(#f1-arrow-text)"/>
+          <text class="flow-label-text" x="920" y="249" text-anchor="end">{{SECONDARY_SHORT}}</text>
+
+          <!-- New component -->
+          <rect class="bx-new" x="140" y="330" width="420" height="140" rx="8"/>
+          <text class="tag-new" x="548" y="345" text-anchor="end">NEW</text>
+          <text class="t-title" x="350" y="356" text-anchor="middle">{{NEW_COMPONENT}}</text>
+          <text class="t-sub" x="350" y="375" text-anchor="middle">{{NEW_COMPONENT_ROLE}}</text>
+          <rect class="chip" x="152" y="387" width="128" height="36" rx="5"/><text class="chip-text-sm" x="216" y="410">{{CHIP_1}}</text>
+          <rect class="chip" x="288" y="387" width="128" height="36" rx="5"/><text class="chip-text-sm" x="352" y="410">{{CHIP_2}}</text>
+          <rect class="chip" x="424" y="387" width="128" height="36" rx="5"/><text class="chip-text-sm" x="488" y="410">{{CHIP_3}}</text>
+          <text class="t-sub" x="350" y="448" text-anchor="middle">{{NEW_COMPONENT_NOTE}}</text>
+
+          <!-- New ↔ existing -->
+          <line class="flow" x1="562" y1="360" x2="758" y2="360" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label" x="660" y="352" text-anchor="middle">request: {{TYPE}}</text>
+          <line class="flow" x1="758" y1="405" x2="562" y2="405" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label" x="660" y="397" text-anchor="middle">response: {{TYPE}}</text>
+
+          <!-- Data store -->
+          <rect class="bx" x="590" y="420" width="140" height="72" rx="8"/>
+          <image href="azure-icons/cosmos-db.svg" x="600" y="438" width="32" height="32"><title>Azure Cosmos DB</title></image>
+          <text class="t-title-sm" x="638" y="452">{{STORE_TITLE}}</text>
+          <text class="t-sub" x="638" y="470">{{STORE_SERVICE}}</text>
+          <line class="flow" x1="562" y1="456" x2="588" y2="456" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+
+          <!-- Existing component (non-Azure → neutral badge) -->
+          <rect class="bx-existing" x="760" y="330" width="315" height="140" rx="8"/>
+          <text class="tag-existing" x="1063" y="345" text-anchor="end">EXISTING</text>
+          <g class="nbadge" transform="translate(899.5,340)">
+            <rect width="36" height="36" rx="8"/>
+            <path class="glyph" d="M18 11 L10 25 M18 11 L26 25 M10 25 L26 25"/>
+            <circle class="glyph-dot" cx="18" cy="11" r="3.5"/><circle class="glyph-dot" cx="10" cy="25" r="3.5"/><circle class="glyph-dot" cx="26" cy="25" r="3.5"/>
+          </g>
+          <text class="t-title-sm" x="917.5" y="396" text-anchor="middle">{{EXISTING_COMPONENT}}</text>
+          <text class="t-sub" x="917.5" y="415" text-anchor="middle">{{EXISTING_ROLE_1}}</text>
+          <text class="t-sub" x="917.5" y="433" text-anchor="middle">{{EXISTING_ROLE_2}}</text>
+
+          <!-- Compute → gateways / direct backend -->
+          <line class="flow" x1="342.5" y1="472" x2="342.5" y2="538" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label-voice" x="352" y="530">{{MODEL_TRAFFIC_LABEL}}</text>
+          <line class="flow" x1="800" y1="472" x2="800" y2="538" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label" x="790" y="530" text-anchor="end">tool calls · text</text>
+          <line class="flow" x1="967.5" y1="472" x2="967.5" y2="648" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <text class="flow-label" x="977" y="580">direct call</text>
+
+          <!-- Gateways (icons on white plates over dark bars) -->
+          <rect class="gw-bar" x="125" y="540" width="435" height="70" rx="8"/>
+          <rect class="icon-plate" x="137" y="552" width="46" height="46" rx="8"/>
+          <image href="azure-icons/api-management.svg" x="144" y="559" width="32" height="32"><title>API Management Services</title></image>
+          <rect class="icon-plate" x="189" y="552" width="46" height="46" rx="8"/>
+          <image href="azure-icons/ai-gateway.svg" x="196" y="559" width="32" height="32"><title>AI Gateway</title></image>
+          <text class="gw-title" x="247" y="570">{{AI_GATEWAY_TITLE}}</text>
+          <text class="gw-sub" x="247" y="592">{{AI_GATEWAY_DETAIL}}</text>
+
+          <rect class="gw-bar-2" x="575" y="540" width="255" height="70" rx="8"/>
+          <rect class="icon-plate" x="587" y="552" width="46" height="46" rx="8"/>
+          <image href="azure-icons/api-management.svg" x="594" y="559" width="32" height="32"><title>API Management Services</title></image>
+          <text class="gw-title" x="645" y="570">{{TOOLS_GATEWAY_TITLE}}</text>
+          <text class="gw-sub" x="645" y="592">{{TOOLS_GATEWAY_DETAIL}}</text>
+
+          <line class="flow" x1="342.5" y1="612" x2="342.5" y2="648" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+          <line class="flow" x1="702.5" y1="612" x2="702.5" y2="648" marker-start="url(#f1-arrow)" marker-end="url(#f1-arrow)"/>
+
+          <!-- Backends -->
+          <rect class="bx" x="125" y="650" width="435" height="110" rx="8"/>
+          <image href="azure-icons/foundry.svg" x="324.5" y="660" width="36" height="36"><title>Microsoft Foundry</title></image>
+          <text class="t-title-sm" x="342.5" y="714" text-anchor="middle">{{MODEL_DEPLOYMENT}}</text>
+          <rect class="chip" x="217.5" y="724" width="250" height="28" rx="5"/>
+          <text class="chip-text-sm" x="342.5" y="743">{{MODEL_GUARDRAIL_CHIP}}</text>
+
+          <rect class="bx" x="575" y="650" width="255" height="110" rx="8"/>
+          <g class="nbadge" transform="translate(684.5,660)">
+            <rect width="36" height="36" rx="8"/><text x="18" y="22">MCP</text>
+          </g>
+          <text class="t-title-sm" x="702.5" y="714" text-anchor="middle">{{TOOLS_BACKEND}}</text>
+          <text class="t-sub" x="702.5" y="732" text-anchor="middle">{{TOOLS_BACKEND_DETAIL}}</text>
+
+          <rect class="bx" x="845" y="650" width="245" height="110" rx="8"/>
+          <image href="azure-icons/ai-search.svg" x="949.5" y="660" width="36" height="36"><title>Azure AI Search</title></image>
+          <text class="t-title-sm" x="967.5" y="714" text-anchor="middle">Azure AI Search</text>
+          <text class="t-sub" x="967.5" y="732" text-anchor="middle">{{SEARCH_DETAIL}}</text>
+
+          <!-- Cross-cutting (5 slots: x = 125, 321, 516, 712, 907; width 183) -->
+          <rect class="bx-grey" x="125" y="780" width="183" height="65" rx="8"/>
+          <image href="azure-icons/managed-identities.svg" x="137" y="794" width="36" height="36"><title>Managed Identities</title></image>
+          <text class="t-cc" x="183" y="817">Entra ID</text>
+          <rect class="bx-grey" x="321" y="780" width="183" height="65" rx="8"/>
+          <image href="azure-icons/key-vault.svg" x="333" y="794" width="36" height="36"><title>Key Vaults</title></image>
+          <text class="t-cc" x="379" y="817">Key Vault</text>
+          <rect class="bx-grey" x="516" y="780" width="183" height="65" rx="8"/>
+          <image href="azure-icons/defender-for-cloud.svg" x="528" y="794" width="36" height="36"><title>Microsoft Defender for Cloud</title></image>
+          <text class="t-cc" x="574" y="817">Defender for AI</text>
+          <rect class="bx-grey" x="712" y="780" width="183" height="65" rx="8"/>
+          <image href="azure-icons/application-insights.svg" x="724" y="794" width="36" height="36"><title>Application Insights</title></image>
+          <text class="t-cc" x="770" y="817">App Insights</text>
+          <rect class="bx-grey" x="907" y="780" width="183" height="65" rx="8"/>
+          <image href="azure-icons/sentinel.svg" x="919" y="794" width="36" height="36"><title>Microsoft Sentinel</title></image>
+          <text class="t-cc" x="965" y="817">Sentinel</text>
+        </svg>
+      </div>
+      <figcaption>Figure 1. Target architecture ({{REGION}})</figcaption>
+      <p class="legend-note"><span class="swatch"></span> {{PRIMARY_CHANNEL}} path <span class="swatch text"></span> {{SECONDARY_CHANNEL}} path. Bold blue box = new component; grey boxes = existing components. Azure services use official Azure icons; <span class="badge-neutral"></span> neutral badges mark non-Azure components. Circled numbers refer to the guard model in section 4.3.</p>
+    </figure>
+
+    <h3>Request and response types</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:230px">Hop</th><th style="width:150px">Transport</th><th>Request</th><th>Response</th></tr></thead>
+        <tbody>
+          <tr><td class="id">{{FROM}} ↔ {{TO}}</td><td>{{TRANSPORT}}</td><td><span class="pill-type audio">Audio</span> {{REQUEST}}</td><td><span class="pill-type audio">Audio</span> + <span class="pill-type text">Text</span> {{RESPONSE}}</td></tr>
+          <tr><td class="id">{{FROM}} ↔ {{TO}}</td><td>{{TRANSPORT}}</td><td><span class="pill-type text">Text</span> {{REQUEST}}</td><td><span class="pill-type text">Text</span> {{RESPONSE}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Azure services in this design</h3>
+    <div class="svc-grid">
+      <div class="svc"><img src="azure-icons/aks.svg" alt=""><div><div class="n">{{SERVICE_NAME}}</div><div class="r">{{ROLE_IN_THIS_DESIGN}}</div></div></div>
+      <div class="svc"><img src="azure-icons/api-management.svg" alt=""><div><div class="n">{{SERVICE_NAME}}</div><div class="r">{{ROLE_IN_THIS_DESIGN}}</div></div></div>
+    </div>
+  </section>
+
+  <!-- 2. Call flows -->
+  <section class="card" id="call-flows">
+    <h2>2. Call flows</h2>
+    <figure>
+      <div class="canvas">
+        <!-- Columns: box width 140, step 155, centers 80 + 155·k. Messages every 45 px. -->
+        <svg viewBox="0 0 780 560" role="img" aria-labelledby="fig2-title fig2-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="fig2-title">Figure 2. {{FLOW_TITLE}}</title>
+          <desc id="fig2-desc">{{FIGURE_2_DESCRIPTION}}</desc>
+          <defs>
+            <marker id="f2-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0078D4"/></marker>
+            <marker id="f2-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#505050"/></marker>
+            <marker id="f2-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D13438"/></marker>
+          </defs>
+
+          <rect class="stripe" x="165" y="112" width="140" height="438"/>
+          <rect class="stripe" x="475" y="112" width="140" height="438"/>
+
+          <!-- Participants: seq-head (Azure), seq-head-vg (new component), seq-head-ext (existing non-Azure) -->
+          <rect class="seq-head" x="10" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/mobile.svg" x="65" y="18" width="30" height="30"><title>Mobile</title></image>
+          <text class="seq-head-text" x="80" y="72">{{P1_LINE1}}</text>
+          <text class="seq-head-text" x="80" y="90">{{P1_LINE2}}</text>
+
+          <rect class="seq-head-ext" x="165" y="10" width="140" height="100" rx="8"/>
+          <g class="nbadge" transform="translate(220,18)"><rect width="30" height="30" rx="6"/><text x="15" y="19" style="font-size:8.5px">{{MONO}}</text></g>
+          <text class="seq-head-text" x="235" y="72">{{P2_LINE1}}</text>
+          <text class="seq-head-text" x="235" y="90">(existing)</text>
+
+          <rect class="seq-head-vg" x="320" y="10" width="140" height="100" rx="8"/>
+          <text class="seq-head-text-w" x="390" y="56">{{P3_LINE1}}</text>
+          <text class="seq-head-text-w" x="390" y="75">{{P3_LINE2}}</text>
+
+          <rect class="seq-head" x="475" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/api-management.svg" x="530" y="18" width="30" height="30"><title>API Management Services</title></image>
+          <text class="seq-head-text" x="545" y="72">{{P4_LINE1}}</text>
+          <text class="seq-head-text" x="545" y="90">{{P4_LINE2}}</text>
+
+          <rect class="seq-head" x="630" y="10" width="140" height="100" rx="8"/>
+          <image href="azure-icons/foundry.svg" x="685" y="18" width="30" height="30"><title>Microsoft Foundry</title></image>
+          <text class="seq-head-text" x="700" y="72">{{P5_LINE1}}</text>
+          <text class="seq-head-text" x="700" y="90">{{P5_LINE2}}</text>
+
+          <line class="lifeline" x1="80" y1="110" x2="80" y2="550"/>
+          <line class="lifeline" x1="235" y1="110" x2="235" y2="550"/>
+          <line class="lifeline" x1="390" y1="110" x2="390" y2="550"/>
+          <line class="lifeline" x1="545" y1="110" x2="545" y2="550"/>
+          <line class="lifeline" x1="700" y1="110" x2="700" y2="550"/>
+
+          <!-- Request: .msg solid; pass-through dots on intermediate lifelines; step badge at label start -->
+          <line class="msg" x1="80" y1="150" x2="390" y2="150" marker-end="url(#f2-solid)"/>
+          <circle class="pass" cx="235" cy="150" r="4.5"/>
+          <g class="step"><circle cx="100" cy="137" r="9"/><text x="100" y="141">1</text></g>
+          <text class="msg-label" x="114" y="142"><tspan class="type-audio">AUDIO</tspan> {{STEP_1}}</text>
+
+          <line class="msg" x1="390" y1="195" x2="700" y2="195" marker-end="url(#f2-solid)"/>
+          <circle class="pass" cx="545" cy="195" r="4.5"/>
+          <g class="step"><circle cx="410" cy="182" r="9"/><text x="410" y="186">2</text></g>
+          <text class="msg-label" x="424" y="187"><tspan class="type-audio">AUDIO</tspan> {{STEP_2}}</text>
+
+          <rect class="note" x="470" y="208" width="150" height="28" rx="6"/>
+          <text class="note-text note-sm" x="545" y="227">① {{GATEWAY_CONTROL}}</text>
+          <rect class="note" x="625" y="208" width="150" height="28" rx="6"/>
+          <text class="note-text note-sm" x="700" y="227">② {{MODEL_CONTROL}}</text>
+
+          <!-- Response: .msg-ret dashed -->
+          <line class="msg-ret" x1="700" y1="275" x2="390" y2="275" marker-end="url(#f2-dash)"/>
+          <circle class="pass" cx="545" cy="275" r="4.5"/>
+          <g class="step"><circle cx="410" cy="262" r="9"/><text x="410" y="266">3</text></g>
+          <text class="msg-label" x="424" y="267"><tspan class="type-text">TEXT</tspan> {{STEP_3}}</text>
+
+          <line class="msg-ret" x1="700" y1="320" x2="80" y2="320" marker-end="url(#f2-dash)"/>
+          <circle class="pass" cx="235" cy="320" r="4.5"/><circle class="pass" cx="390" cy="320" r="4.5"/><circle class="pass" cx="545" cy="320" r="4.5"/>
+          <g class="step"><circle cx="100" cy="307" r="9"/><text x="100" y="311">4</text></g>
+          <text class="msg-label" x="114" y="312"><tspan class="type-audio">AUDIO</tspan> + <tspan class="type-text">TEXT</tspan> {{STEP_4}}</text>
+
+          <!-- Alternative path (blocked / error) -->
+          <rect class="alt-frame" x="5" y="345" width="770" height="195" rx="6"/>
+          <rect class="alt-tab" x="5" y="345" width="330" height="24" rx="4"/>
+          <text class="alt-tab-text" x="15" y="362">④ {{ALT_TITLE}}</text>
+          <line class="msg-block" x1="700" y1="400" x2="390" y2="400" marker-end="url(#f2-red)"/>
+          <circle class="pass" cx="545" cy="400" r="4.5"/>
+          <text class="msg-label" x="410" y="391">{{ALT_STEP_1}}</text>
+          <line class="msg" x1="390" y1="445" x2="700" y2="445" marker-end="url(#f2-solid)"/>
+          <circle class="pass" cx="545" cy="445" r="4.5"/>
+          <text class="msg-label" x="410" y="436"><tspan class="type-text">TEXT</tspan> {{ALT_STEP_2}}</text>
+          <line class="msg-ret" x1="700" y1="490" x2="80" y2="490" marker-end="url(#f2-dash)"/>
+          <circle class="pass" cx="235" cy="490" r="4.5"/><circle class="pass" cx="390" cy="490" r="4.5"/><circle class="pass" cx="545" cy="490" r="4.5"/>
+          <text class="msg-label" x="114" y="481"><tspan class="type-audio">AUDIO</tspan> {{ALT_STEP_3}}</text>
+        </svg>
+      </div>
+      <figcaption>Figure 2. {{FLOW_TITLE}}</figcaption>
+      <p class="legend-note"><span class="pill-type audio">Audio</span> and <span class="pill-type text">Text</span> tags show the payload type of each request and response.</p>
+    </figure>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:190px">Flow</th><th style="width:230px">Request → response</th><th>Steps</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A. {{FLOW_NAME}}</td><td><span class="pill-type audio">Audio</span> → <span class="pill-type audio">Audio</span> + <span class="pill-type text">Text</span></td><td>{{STEP}} → {{STEP}} → {{STEP}}</td></tr>
+          <tr><td class="id">B. {{FLOW_NAME}}</td><td><span class="pill-type text">Text</span> → <span class="pill-type text">Text</span></td><td>{{STEP}} → {{STEP}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. Configuration (optional) -->
+  <section class="card" id="configuration">
+    <h2>3. {{CONFIG_TITLE}}</h2>
+    <p>{{CONFIG_SUMMARY}}</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:200px">Setting</th><th>Source</th><th>Applied through</th></tr></thead>
+        <tbody>
+          <tr><td class="id">{{SETTING}}</td><td>{{SOURCE}}</td><td>{{MECHANISM}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout warn"><strong>{{CONSTRAINT_TITLE}}.</strong> {{CONSTRAINT_DETAIL}}</div>
+  </section>
+
+  <!-- 4. Guardrails -->
+  <section class="card" id="guardrails">
+    <h2>4. Guardrails and content safety</h2>
+    <div class="callout principle">Principle: {{GUARDRAIL_PRINCIPLE}}</div>
+
+    <h3>4.1 Platform facts</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:55%">Fact</th><th>Implication</th></tr></thead>
+        <tbody>
+          <tr><td>{{FACT_WITH_SOURCE}}</td><td>{{IMPLICATION}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>4.2 Guardrail configuration</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:230px">Control</th><th>What it does</th><th style="width:300px">Examples / notes</th></tr></thead>
+        <tbody>
+          <tr><td class="id">{{CONTROL}}</td><td>{{WHAT_IT_DOES}}</td><td>{{EXAMPLES}}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 id="guard-model">4.3 Layered guard model</h3>
+    <!-- Keep ①..⑦ numbering identical to the chips and notes in Figures 1 and 2. -->
+    <div class="guards">
+      <div class="guard"><div class="gh"><span>① {{LAYER}}</span><span class="where">{{WHERE}}</span></div><div class="gb">{{LAYER_DETAIL}}</div></div>
+      <div class="guard"><div class="gh"><span>② {{LAYER}}</span><span class="where">{{WHERE}}</span></div><div class="gb">{{LAYER_DETAIL}}</div></div>
+    </div>
+  </section>
+
+  <!-- 5. Data residency -->
+  <section class="card" id="residency">
+    <h2>5. Data residency position</h2>
+    <p>{{RESIDENCY_STATEMENT}}</p>
+    <div class="residency">
+      <div class="res uae">
+        <h4>Stays in {{REGION}}</h4>
+        <ul>
+          <li><img src="azure-icons/aks.svg" alt="">{{COMPONENT}}</li>
+          <li><span class="badge-neutral"></span>{{NON_AZURE_COMPONENT}}</li>
+        </ul>
+      </div>
+      <div class="res global">
+        <h4>Processed outside {{REGION}}</h4>
+        <ul>
+          <li><img src="azure-icons/foundry.svg" alt="">{{COMPONENT}}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Follow-up actions -->
+  <section class="card" id="open-items">
+    <h2>6. Follow-up actions</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:44px">#</th><th style="width:210px">Action</th><th>Scope</th><th style="width:150px">Owner</th><th style="width:120px">Status</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td class="id">{{ACTION}}</td><td>{{SCOPE}}</td><td><span class="owner">{{NAMED_OWNER}}</span></td><td><span class="status open">Open</span></td></tr>
+          <tr><td class="id">2</td><td class="id">{{ACTION}}</td><td>{{SCOPE}}</td><td><span class="owner tbd">TBD</span></td><td><span class="status done">Done</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  {{SOURCE_NOTE}}<br>
+  Azure icons: official Microsoft Azure Architecture Icons, used unmodified under the Microsoft icon terms for architecture documentation.
+</footer>
+
+</body>
+</html>

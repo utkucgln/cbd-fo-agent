@@ -1,0 +1,71 @@
+# Web app: cockpit, Teams tab, agent, voice. One replica: sessions and the rules/audit files live in this pod and on
+# the shared volume (move sessions to Redis and the audit trail to a database before scaling out).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: approvals-web
+  labels: { app.kubernetes.io/name: approvals-web, app.kubernetes.io/part-of: ctso-approvals }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: approvals-web }
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: approvals-web
+        app.kubernetes.io/part-of: ctso-approvals
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: approvals-web
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web
+          image: ${IMAGE}
+          ports: [{ name: http, containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: approvals-web-config }
+            - secretRef: { name: approvals-web-secrets }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits: { cpu: "2", memory: 2Gi }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+            - { name: tmp, mountPath: /tmp }
+            - { name: kv, mountPath: /mnt/secrets, readOnly: true }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: approvals-data }
+        - name: tmp
+          emptyDir: {}
+        - name: kv
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes: { secretProviderClass: approvals-web-kv }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: approvals-web
+  labels: { app.kubernetes.io/name: approvals-web }
+spec:
+  selector: { app.kubernetes.io/name: approvals-web }
+  ports: [{ name: http, port: 80, targetPort: http }]

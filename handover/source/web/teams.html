@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat | CTSO Approvals Agent | Microsoft Teams (preview)</title>
+  <link rel="stylesheet" href="/static/teams.css">
+</head>
+<body>
+  <div class="preview-ribbon">Preview of the Microsoft Teams experience. Simulated in the browser; not connected to Teams.</div>
+
+  <div class="titlebar">
+    <div class="tb-left"><span class="tb-dots" id="tbGrid"></span><span class="tb-logo">T</span><span class="tb-name">Microsoft Teams</span></div>
+    <div class="tb-search" id="tbSearch"></div>
+    <div class="tb-right"><span class="tb-more" id="tbMore"></span><div class="tb-avatar" id="me"></div></div>
+  </div>
+
+  <div class="shell">
+    <nav class="rail" id="rail"></nav>
+
+    <aside class="list">
+      <div class="list-head"><h2>Chat</h2><div class="list-tools" id="listTools"></div></div>
+      <div class="list-section">Pinned</div>
+      <div class="chat-item active">
+        <div class="ci-avatar bot"><span class="bot-glyph"></span><span class="presence"></span></div>
+        <div class="ci-body"><div class="ci-top"><span class="ci-name">CTSO Approvals Agent</span><span class="ci-time" id="lastTime">08:00</span></div>
+          <div class="ci-prev" id="lastPrev">Your approvals digest is ready</div></div>
+      </div>
+      <div class="list-section">Recent</div>
+      <div class="chat-item"><div class="ci-avatar" style="background:#e3d7f5;color:#5c2e91">TF</div>
+        <div class="ci-body"><div class="ci-top"><span class="ci-name">Technology Finance</span><span class="ci-time">Yesterday</span></div><div class="ci-prev">Resubmitted the service desk invoice</div></div></div>
+      <div class="chat-item"><div class="ci-avatar" style="background:#d4ecf7;color:#0a5a80">HI</div>
+        <div class="ci-body"><div class="ci-top"><span class="ci-name">Head of IT</span><span class="ci-time">Yesterday</span></div><div class="ci-prev">Approved on my side, over to you</div></div></div>
+      <div class="chat-item"><div class="ci-avatar" style="background:#dcf1e4;color:#1a6a3a">VM</div>
+        <div class="ci-body"><div class="ci-top"><span class="ci-name">IT Vendor Management</span><span class="ci-time">Tue</span></div><div class="ci-prev">Northwind renewal quote attached</div></div></div>
+      <div class="chat-item"><div class="ci-avatar" style="background:#fbe3d2;color:#8a3b0b">TE</div>
+        <div class="ci-body"><div class="ci-top"><span class="ci-name">Technology Exec Committee</span><span class="ci-time">Mon</span></div><div class="ci-prev">Q4 priorities deck</div></div></div>
+    </aside>
+
+    <main class="conv">
+      <header class="conv-head">
+        <div class="ch-left">
+          <div class="ci-avatar bot sm"><span class="bot-glyph"></span></div>
+          <div><div class="ch-name">CTSO Approvals Agent</div></div>
+          <div class="ch-tabs" id="chTabs" role="tablist"><span role="tab" data-tab="chat" class="active">Chat</span><span role="tab" data-tab="approvals">Approvals</span><span role="tab" data-tab="about">About</span></div>
+        </div>
+        <div class="ch-right">
+          <button class="voice-toggle" id="voiceToggle"></button>
+          <button class="hd-btn" id="speakToggle" title="Agent audio"></button>
+          <a class="hd-btn" href="/" target="_blank" rel="noopener" title="Pop out the Approvals dashboard" id="cockpitLink"></a>
+        </div>
+      </header>
+
+      <div class="tab-pane" id="approvalsPane" hidden><iframe id="cockpitFrame" title="Approvals dashboard"></iframe></div>
+      <div class="tab-pane about-pane" id="aboutPane" hidden>
+        <div class="about-card">
+          <div class="about-head"><div class="ci-avatar bot lg"><span class="bot-glyph"></span></div>
+            <div><div class="about-name">CTSO Approvals Agent</div><div class="about-sub">Technology &middot; Azure OpenAI on AKS &middot; 1.0</div></div></div>
+          <p>Reviews every memo/LPO and vendor invoice waiting for the CTSO against the bank's approval guides and prepares the decision for your sign-off, in chat, by voice or on the Approvals dashboard.</p>
+          <h4>Tabs</h4>
+          <ul><li><strong>Chat</strong>: morning digest, decision briefs and sign-off cards; hold Space to talk.</li>
+            <li><strong>Approvals</strong>: the decision queue, KPIs, CTSO checklist per invoice, audit trail and architecture.</li></ul>
+          <h4>What it can access</h4>
+          <ul><li>Dynamics 365 Finance &amp; Operations invoices, POs and workflow, through the ERP MCP server, as you.</li>
+            <li>The memo portal (SharePoint) and your own Microsoft 365 context (Work IQ).</li>
+            <li>It never approves on its own: every decision needs your explicit sign-off and is audited.</li></ul>
+        </div>
+      </div>
+
+      <div class="thread" id="thread"></div>
+
+      <div class="voice-bar" id="voiceBar" aria-live="polite">
+        <div class="vb-orb" id="vbOrb"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="vb-text">
+          <div class="vb-top"><span class="vb-state" id="vbState">Connecting...</span><span class="vb-model" id="vbModel"></span>
+            <span class="vb-mode" id="vbMode"><button data-mode="ptt">Push-to-talk</button><button data-mode="handsfree">Hands-free</button></span>
+            <span class="vb-timer" id="vbTimer">00:00</span></div>
+          <div class="vb-transcript" id="vbTranscript">Hold Space or the mic button while you speak.</div>
+        </div>
+        <div class="vb-actions">
+          <button class="vb-btn" id="vbStop" title="Stop the agent speaking"></button>
+          <button class="vb-mic" id="vbMic" title="Mute or unmute (Space)"></button>
+          <button class="vb-end" id="vbEnd" title="End voice session"></button>
+        </div>
+      </div>
+      <audio id="agentAudio" autoplay></audio>
+
+      <form class="compose" id="compose">
+        <div class="compose-box">
+          <textarea id="input" rows="1" placeholder="Type a message"></textarea>
+          <div class="compose-tools">
+            <span class="ct" id="ctMic" title="Start a voice session"></span>
+            <button type="submit" class="ct send" id="sendBtn" title="Send"></button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/vendor/MicrosoftTeams.min.js"></script>
+  <script src="/static/shared.js"></script>
+  <script src="/static/teams.js"></script>
+</body>
+</html>

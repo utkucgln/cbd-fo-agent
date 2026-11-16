@@ -1,0 +1,47 @@
+# Public HTTPS endpoint for the Teams tab and the browser (application routing add-on, managed NGINX).
+# The TLS certificate is read from Key Vault by the add-on (az aks approuting update --attach-kv).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: approvals-web
+  annotations:
+    kubernetes.azure.com/tls-cert-keyvault-uri: "${TLS_CERT_KEYVAULT_URI}"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "180"
+spec:
+  ingressClassName: webapprouting.kubernetes.azure.com
+  tls:
+    - hosts: ["${PUBLIC_HOST}"]
+      secretName: keyvault-approvals-web
+  rules:
+    - host: "${PUBLIC_HOST}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: approvals-web, port: { name: http } }
+---
+# Memo portal MCP server on the internal controller (deploy/k8s/cluster/nginx-internal.yaml): only the Citadel
+# gateway, which reaches the AKS VNet, calls it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: memo-mcp
+  annotations:
+    kubernetes.azure.com/tls-cert-keyvault-uri: "${MEMO_TLS_CERT_KEYVAULT_URI}"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
+spec:
+  ingressClassName: nginx-internal
+  tls:
+    - hosts: ["${MEMO_MCP_HOST}"]
+      secretName: keyvault-memo-mcp
+  rules:
+    - host: "${MEMO_MCP_HOST}"
+      http:
+        paths:
+          - path: /mcp
+            pathType: Prefix
+            backend:
+              service: { name: memo-mcp, port: { name: http } }

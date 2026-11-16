@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Approvals Cockpit - Technology</title>
+  <link rel="stylesheet" href="/static/cockpit.css">
+</head>
+<body>
+  <div class="backdrop-band"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">A</div>
+      <div>
+        <div class="brand-title">Approvals Cockpit</div>
+        <div class="brand-sub">Technology &middot; CTSO decision desk</div>
+      </div>
+    </div>
+    <nav class="top-tabs" id="topTabs">
+      <a href="#approvals" data-view="approvals" class="active">Approvals</a>
+      <a href="#architecture" data-view="architecture">Architecture</a>
+      <a href="#rules" data-view="rules">Rules</a>
+    </nav>
+    <div class="top-actions">
+      <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Connecting...</span></span>
+      <a class="ghost-btn" href="/teams" target="_blank" rel="noopener" id="teamsLink"></a>
+      <button class="icon-btn" id="auditBtn" title="Audit trail"></button>
+      <button class="icon-btn" id="resetBtn" title="Reset demo data"></button>
+      <button class="icon-btn" id="logoutBtn" title="Sign out"></button>
+      <div class="avatar" id="avatar" title=""></div>
+    </div>
+  </header>
+
+  <div id="approvalsView">
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-text">
+        <div class="eyebrow" id="today"></div>
+        <h1 id="greeting">Good morning</h1>
+        <div class="briefing" id="briefing"><span class="skeleton w60"></span></div>
+      </div>
+      <div class="hero-cta">
+        <button class="btn primary lg" id="batchBtn" disabled>Approve ready items</button>
+        <button class="btn glass lg" id="askBtn"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi skeleton-card"></div><div class="kpi skeleton-card"></div><div class="kpi skeleton-card"></div>
+  </section>
+
+  <main class="workspace">
+    <section class="panel queue">
+      <div class="panel-head">
+        <div>
+          <h2>Decision queue</h2>
+          <div class="muted small">Sorted by urgency &middot; every item pre-reviewed by Copilot against the bank's approval guides</div>
+        </div>
+        <div class="segmented" id="filters"></div>
+      </div>
+      <div id="queue" class="rows"></div>
+    </section>
+
+    <section class="panel overnight" id="overnight"></section>
+
+    <section class="trust">
+      <div class="trust-item"><span class="trust-ic" data-ic="shield"></span><div><strong>31 policy checks</strong><span>Derived from the memo, LPO and invoice user guides, with page citations</span></div></div>
+      <div class="trust-item"><span class="trust-ic" data-ic="approvals"></span><div><strong>Your sign-off, always</strong><span>Copilot prepares. Nothing is approved, returned or changed without you</span></div></div>
+      <div class="trust-item"><span class="trust-ic" data-ic="audit"></span><div><strong>Full audit trail</strong><span>Every assessment, sign-off and outcome is recorded against your identity</span></div></div>
+      <div class="trust-item"><span class="trust-ic" data-ic="link"></span><div><strong>One view, two systems</strong><span>Memo portal and D365 Finance &amp; Operations, linked memo to PO to invoice</span></div></div>
+    </section>
+  </main>
+  </div>
+
+  <div id="archView" class="arch-view" hidden></div>
+  <div id="rulesView" class="rules-view" hidden></div>
+
+  <!-- Decision brief drawer -->
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" id="drawerFoot"></div>
+  </aside>
+
+  <!-- Copilot panel -->
+  <aside class="copilot" id="copilot" aria-hidden="true">
+    <div class="cp-head">
+      <div class="cp-title"><span class="cp-orb"></span><div><strong>Copilot</strong><div class="muted tiny" id="cpModel"></div></div></div>
+      <div class="cp-head-actions">
+        <button class="icon-btn subtle" id="cpNew" title="New conversation"></button>
+        <button class="icon-btn subtle" id="cpClose" title="Close"></button>
+      </div>
+    </div>
+    <div class="cp-thread" id="cpThread"></div>
+    <div class="cp-suggest" id="cpSuggest"></div>
+    <form class="cp-compose" id="cpForm">
+      <textarea id="cpInput" rows="1" placeholder="Ask about your approvals..."></textarea>
+      <button class="send" id="cpSend" type="submit" title="Send"></button>
+    </form>
+  </aside>
+
+  <!-- Audit drawer -->
+  <aside class="drawer narrow" id="audit" aria-hidden="true">
+    <div class="drawer-body">
+      <div class="drawer-top"><h2>Audit trail</h2><button class="icon-btn subtle" id="auditClose" title="Close"></button></div>
+      <div class="muted small">Every Copilot assessment, sign-off and outcome, newest first.</div>
+      <div id="auditList" class="timeline"></div>
+    </div>
+  </aside>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="modal-wrap" id="modal"></div>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="/static/shared.js"></script>
+  <script src="/static/architecture.js"></script>
+  <script src="/static/rules.js"></script>
+  <script src="/static/cockpit.js"></script>
+</body>
+</html>

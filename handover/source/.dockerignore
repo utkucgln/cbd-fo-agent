@@ -1,0 +1,10 @@
+.venv/
+.git/
+.env
+data/
+tests/
+__pycache__/
+.pytest_cache/
+scripts/
+boq/
+*.md

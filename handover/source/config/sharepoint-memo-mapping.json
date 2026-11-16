@@ -1,0 +1,50 @@
+{
+  "_comment": "MEMO_BACKEND=sharepoint mapping: memo portal SharePoint lists/library -> memo record used by the check engine. Left side = agent field, right side = SharePoint column INTERNAL name (Graph listItem fields). Validate every column against the CBD memo portal site (GET /sites/{site-id}/lists/{list}/columns) before go-live.",
+  "memos": {
+    "list": "Memos",
+    "key": "MemoId",
+    "fields": {
+      "MemoId": "MemoId", "ReferenceNumber": "Title", "Title": "MemoTitle", "InitiatingDepartment": "InitiatingDepartment",
+      "MemoType": "MemoType", "MemoSummary": "MemoSummary", "VendorSelection": "VendorSelection", "BusinessCaseName": "BusinessCaseName",
+      "ProjectId": "ProjectId", "Division": "Division", "Unit": "Unit", "UnitApprover": "UnitApprover", "ContractType": "ContractType",
+      "ContractOverview": "ContractOverview", "SourceOfCostApproval": "SourceOfCostApproval", "OpexWithinBudget": "OpexWithinBudget",
+      "OpexYoY": { "PreviousYearAed": "OpexPreviousYearAed", "CurrentAed": "OpexCurrentAed", "Description": "OpexYoYDescription" },
+      "ProcurementAlreadyApproved": "ProcurementAlreadyApproved", "BusinessApprover": "BusinessApprover",
+      "ApprovalRoute": "ApprovalRoute", "Status": "WorkflowStatus", "CurrentStage": "CurrentStage", "StageEnteredOn": "StageEnteredOn",
+      "RejectionCount": "RejectionCount", "CreatedOn": "Created", "QuotationDate": "QuotationDate", "Initiator": "InitiatorName"
+    },
+    "listFields": ["ApprovalRoute"],
+    "dateFields": ["StageEnteredOn", "CreatedOn", "QuotationDate"],
+    "values": { "Status": { "In approval": "Pending", "Returned": "Returned", "Approved": "Approved" } }
+  },
+  "poLines": {
+    "list": "Memo PO Lines",
+    "memoKey": "MemoId",
+    "fields": {
+      "VendorName": "VendorName", "ItemDescription": "ItemDescription", "ItemType": "ItemType", "LpoCost": "LpoCost", "LpoCcy": "LpoCurrency",
+      "ServicePeriodFrom": "ServicePeriodFrom", "ServicePeriodTo": "ServicePeriodTo", "CapexAed": "CapexAed", "OpexAed": "OpexAed",
+      "PaymentSchedule": "PaymentSchedule", "VcrId": "VcrId"
+    },
+    "dateFields": ["ServicePeriodFrom", "ServicePeriodTo"]
+  },
+  "history": {
+    "list": "Memo Approval History",
+    "memoKey": "MemoId",
+    "fields": { "Gate": "Gate", "Action": "Action", "By": "ApproverName", "On": "ActionDate", "Comment": "Comments" },
+    "dateFields": ["On"]
+  },
+  "attachments": {
+    "library": "Memo Attachments",
+    "memoKey": "MemoId",
+    "fields": { "DocType": "DocumentType", "Title": "Title" }
+  },
+  "vcrs": {
+    "list": "VCR Register",
+    "fields": { "VcrId": "Title", "Status": "VcrStatus" }
+  },
+  "decision": {
+    "_note": "The agent records the CTSO decision on the memo item; the portal's existing workflow (Power Automate) routes it to the next gate. Agree these columns with the memo portal owners.",
+    "fields": { "decision": "CTSODecision", "comment": "CTSOComment", "by": "CTSODecisionBy", "on": "CTSODecisionOn" },
+    "values": { "approve": "Approved", "return": "Returned" }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "_comment": "Copy to deploy/settings.<env>.json and fill in. No secrets here: CITADEL_API_KEY, AZURE_OPENAI_API_KEY and AZURE_REALTIME_API_KEY are read from environment variables by scripts/deploy-aks.ps1 and stored in Key Vault.",
+  "resourceGroup": "rg-cbd-approvals-prod",
+  "location": "uaenorth",
+  "bicepParamFile": "deploy/infra/main.bicepparam",
+  "entraOutputsFile": "deploy/entra.outputs.json",
+
+  "publicHost": "approvals.cbd.example",
+  "tlsCertKeyVaultUri": "https://<key-vault>.vault.azure.net/certificates/approvals-web",
+  "memoMcpHost": "memo-mcp.internal.cbd.example",
+  "memoTlsCertKeyVaultUri": "https://<key-vault>.vault.azure.net/certificates/memo-mcp-internal",
+
+  "azureOpenAI": {
+    "endpoint": "https://<citadel-apim>.azure-api.net/",
+    "deployment": "gpt-5-mini",
+    "apiVersion": "2025-04-01-preview",
+    "auth": "api-key",
+    "realtimeEndpoint": "https://<realtime-account>.openai.azure.com",
+    "realtimeDeployment": "gpt-realtime-1.5",
+    "realtimeAuth": "entra"
+  },
+
+  "connectors": {
+    "erpMode": "mcp",
+    "erpMcpUrl": "https://<citadel-apim>.azure-api.net/mcp/d365-erp-mcp",
+    "erpResource": "https://<environment>.operations.dynamics.com",
+    "memoMode": "mcp",
+    "memoMcpUrl": "https://<citadel-apim>.azure-api.net/mcp/memo-portal-mcp",
+    "memoBackend": "sharepoint",
+    "sharePointSiteId": "<tenant>.sharepoint.com,<site-collection-guid>,<web-guid>",
+    "workIqMode": "mcp",
+    "workIqMcpUrl": "https://<citadel-apim>.azure-api.net/mcp/workiq-mcp",
+    "knowledgeMode": "foundry-iq"
+  }
+}
