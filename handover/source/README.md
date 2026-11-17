@@ -2,6 +2,10 @@
 
 The demo in [scope.md](scope.md) and its production build. By default it runs the demo: synthetic data, an access key, and your Azure OpenAI deployment with your Azure CLI login. Environment settings switch each part to the bank's systems (see *Production deployment*).
 
+## Production-use disclaimer
+
+Unless otherwise expressly agreed in a written agreement, Microsoft does not operate or support this application in production and is not responsible for any production run or issue, including outages, data loss, security incidents or decisions made using the application. CBD is responsible for production validation, deployment, configuration, monitoring, support and incident response.
+
 ## Run
 
 ```powershell

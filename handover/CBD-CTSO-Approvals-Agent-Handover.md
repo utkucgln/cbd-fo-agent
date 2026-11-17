@@ -10,6 +10,10 @@
 | Audience | CBD Technology: AI platform team (Citadel), Azure platform team, Microsoft 365 / Entra administrators, Dynamics 365 F&O team, memo portal (SharePoint) owners, security, operations |
 | Code | This repository. Entry point for deployment: `scripts/deploy-aks.ps1` |
 
+## Production-use disclaimer
+
+Unless otherwise expressly agreed in a written agreement, Microsoft does not operate or support this application in production and is not responsible for any production run or issue, including outages, data loss, security incidents or decisions made using the application. CBD is responsible for production validation, deployment, configuration, monitoring, support and incident response.
+
 ---
 
 ## Contents
